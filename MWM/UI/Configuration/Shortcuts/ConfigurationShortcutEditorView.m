@@ -30,6 +30,7 @@
 #import "MWMDisplays.h"
 #import "MWMPushOptions.h"
 #import "ConfigurationPushRows.h"
+#import "ConfigurationScreenMap.h"
 #import "ConfigurationFormulaHelp.h"
 
 // The four things most shortcuts do get a card of their own; the rest are under "More actions".
@@ -456,7 +457,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
     [content.topAnchor constraintEqualToAnchor:row.topAnchor constant:10], [content.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-10],
   ]];
   // The inputs sit at the right of the row; a list takes all the room the label leaves.
-  if ([identifier isEqualToString:@"row-slot"]) {
+  if ([identifier isEqualToString:@"row-slot"] || [identifier isEqualToString:@"row-screen"]) {
     [[content.leadingAnchor constraintEqualToAnchor:name.trailingAnchor constant:8] setActive:YES];
     [[[views firstObject].widthAnchor constraintEqualToAnchor:content.widthAnchor] setActive:YES];
   }
@@ -555,6 +556,43 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
   }
 }
 
+// The screens drawn where they sit on the desk, to pick one for a move.
+- (ConfigurationScreenMap *)screenMapSelecting:(NSString *)selected {
+  NSArray<MWMDisplay *> *connected = [MWMDisplays connected];
+  BOOL leftToRight = YES;
+  for (MWMConfigEntry *entry in self.document.settings) {
+    if ([entry.name isEqualToString:@"orderScreensLeftToRight"]) leftToRight = ![[[entry.value description] lowercaseString] isEqualToString:@"false"];
+  }
+  NSMutableArray *screens = [NSMutableArray array];
+  for (NSDictionary *option in [self screenOptions]) {
+    NSMutableDictionary *screen = [@{@"value": option[@"name"], @"title": option[@"name"]} mutableCopy];
+    if (option[@"role"] != nil) {
+      MWMDisplay *display = [MWMDisplays displayForRole:option[@"role"] in:connected];
+      screen[@"display"] = display;
+      screen[@"isNew"] = @YES;
+      if (display != nil) screen[@"title"] = display.name;
+    } else {
+      for (MWMConfigEntry *entry in self.document.monitors) {
+        if (![entry.name isEqualToString:option[@"name"]]) continue;
+        MWMDisplay *display = [MWMDisplays displayForReference:[entry.value description] leftToRight:leftToRight in:connected kind:NULL];
+        if (display != nil) screen[@"display"] = display;
+        break;
+      }
+    }
+    [screens addObject:screen];
+  }
+  ConfigurationScreenMap *map = [ConfigurationScreenMap mapWithScreens:screens selected:selected ?: @""];
+  __weak ConfigurationShortcutEditorView *weakSelf = self;
+  map.onChoose = ^(NSString *value) {
+    ConfigurationShortcutEditorView *strongSelf = weakSelf;
+    if (strongSelf == nil || [value isEqualToString:strongSelf.draftAction.b ?: @""]) return;
+    strongSelf.draftAction.b = value;
+    dispatch_async(dispatch_get_main_queue(), ^{ [strongSelf refresh]; });
+  };
+  map.onManage = ^{ dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf manageDisplays]; }); };
+  return map;
+}
+
 - (void)addManageDisplaysItemTo:(NSPopUpButton *)popup {
   [[popup menu] addItem:[NSMenuItem separatorItem]];
   [popup addItemWithTitle:@"Manage displays…"];
@@ -596,11 +634,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
   switch (m.kind) {
     case MWMActionKindMove: {
       [self addRowWithLabel:@"Slot" content:@[[self slotPicker]] identifier:@"row-slot"];
-      NSMutableArray *titles = [NSMutableArray arrayWithObject:@"Current screen"], *values = [NSMutableArray arrayWithObject:@""];
-      [self addScreenTitles:titles values:values wrapped:NO];
-      NSPopUpButton *screenPopup = [self popupWithTitles:titles values:values selected:m.b placeholder:nil action:@selector(secondChanged:)];
-      [self addManageDisplaysItemTo:screenPopup];
-      [self addRowWithLabel:@"On screen" content:@[screenPopup] identifier:@"row-screen"];
+      [self addRowWithLabel:@"Display" content:@[[self screenMapSelecting:m.b]] identifier:@"row-screen"];
       break;
     }
     case MWMActionKindFocusApp: {

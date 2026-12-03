@@ -311,6 +311,38 @@ static NSString *const kConfig =
   XCTAssertTrue([[[doc.bindings lastObject] action] containsString:@"${"], @"%@", [[doc.bindings lastObject] action]);
 }
 
+- (void)testMoveToSlotPicksTheDisplayOnADeskMap {
+  [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:0 y:0],
+                                      [MWMDisplay displayNamed:@"Odyssey" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
+  [self addTeardownBlock:^{ [MWMDisplays setConnectedOverride:nil]; }];
+  MWMConfigDocument *doc;
+  ConfigurationShortcutEditorView *editor = [self editorWith:&doc];
+  [editor startNewWithGroup:nil keyName:nil];
+  [editor selectKind:MWMActionKindMove];
+  [self settle];
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"a map instead of a drop-down");
+  XCTAssertNil([self popupIn:[self viewIn:editor identifier:@"row-screen"]]);
+  NSView *current = [self viewIn:editor identifier:@"screen-current"];
+  XCTAssertNotNil(current);
+  NSView *wide = nil;
+  NSMutableArray *ids = [NSMutableArray array];
+  NSMutableArray *queue = [NSMutableArray arrayWithObject:[self viewIn:editor identifier:@"screen-map"]];
+  while ([queue count] > 0) {
+    NSView *v = [queue firstObject]; [queue removeObjectAtIndex:0];
+    if ([[v identifier] hasPrefix:@"screen-"]) [ids addObject:[v identifier]];
+    if ([[v identifier] hasPrefix:@"screen-monitor"] && [[v identifier] containsString:@"odyssey"]) wide = v;
+    [queue addObjectsFromArray:[v subviews]];
+  }
+  XCTAssertTrue([ids count] >= 4, @"two screens, Current screen and Manage displays: %@", ids);
+  XCTAssertNotNil(wide, @"%@", ids);
+  [(NSButton *)wide performClick:nil];
+  [self settle];
+  XCTAssertTrue([editor.draftAction.b containsString:@"odyssey"], @"%@", editor.draftAction.b);
+  [(NSButton *)[self viewIn:editor identifier:@"screen-current"] performClick:nil];
+  [self settle];
+  XCTAssertEqualObjects(editor.draftAction.b, @"", @"back to the current screen");
+}
+
 - (void)testThrowOffersTheWindowSizeAsCards {
   MWMConfigDocument *doc;
   ConfigurationShortcutEditorView *editor = [self editorWith:&doc];
