@@ -192,6 +192,27 @@ static NSArray<MWMDisplay *> *gOverride = nil;
   return [NSString stringWithFormat:@"%@-%ld", base, (long)[self rankOfDisplay:display in:displays]];
 }
 
++ (MWMDisplay *)displayForReference:(NSString *)value leftToRight:(BOOL)leftToRight in:(NSArray<MWMDisplay *> *)displays kind:(MWMDisplayReferenceKind *)kind {
+  NSString *text = [[[value description] ?: @"" stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] copy];
+  MWMDisplayReferenceKind found = MWMDisplayReferenceOther;
+  MWMDisplay *display = nil;
+  NSRegularExpression *size = [NSRegularExpression regularExpressionWithPattern:@"^([0-9]+)x([0-9]+)$" options:0 error:nil];
+  NSTextCheckingResult *sizeMatch = [size firstMatchInString:text options:0 range:NSMakeRange(0, [text length])];
+  if ([self isRole:text]) {
+    found = MWMDisplayReferenceRole;
+    display = [self displayForRole:text in:displays];
+  } else if ([text length] > 0 && [text rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location == NSNotFound) {
+    found = MWMDisplayReferenceNumber;
+    display = [self displayForNumber:[text integerValue] leftToRight:leftToRight in:displays];
+  } else if (sizeMatch != nil) {
+    found = MWMDisplayReferenceSize;
+    NSInteger width = [[text substringWithRange:[sizeMatch rangeAtIndex:1]] integerValue], height = [[text substringWithRange:[sizeMatch rangeAtIndex:2]] integerValue];
+    for (MWMDisplay *candidate in displays) if (candidate.width == width && candidate.height == height) { display = candidate; break; }
+  }
+  if (kind != NULL) *kind = found;
+  return display;
+}
+
 + (MWMDisplay *)displayForNumber:(NSInteger)number leftToRight:(BOOL)leftToRight in:(NSArray<MWMDisplay *> *)displays {
   NSArray *list = leftToRight ? [self sortedLeftToRight:displays] : displays;
   return number >= 0 && number < (NSInteger)[list count] ? list[number] : nil;

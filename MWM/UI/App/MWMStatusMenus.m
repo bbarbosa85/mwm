@@ -24,6 +24,7 @@
 #import "MWMProfiles.h"
 #import "MWMConfigDocument.h"
 #import "MWMSnapshots.h"
+#import "MWMAppDelegate.h"
 
 @interface MWMStatusMenus ()
 @property (strong) NSMenu *snapshots;
@@ -174,10 +175,44 @@
   [self item:@"Manage Profiles…" action:@selector(manageProfiles:) in:menu];
 }
 
+- (NSModalResponse)run:(MWMAlert *)alert {
+  if (self.alertRunner != nil) return self.alertRunner(alert);
+  [NSApp activateIgnoringOtherApps:YES];
+  return [alert runModal];
+}
+
+// Asks, then switches: the profile becomes the running one and MWM restarts.
 - (void)profileChosen:(NSMenuItem *)item {
   NSString *name = item.representedObject;
-  if ([name caseInsensitiveCompare:[MWMProfiles activeName]] == NSOrderedSame) return;
-  [[ConfigurationWindowController sharedController] showSettingsOnProfileNamed:name];
+  NSString *running = [MWMProfiles activeName];
+  if ([name caseInsensitiveCompare:running] == NSOrderedSame) return;
+  MWMAlert *alert = [MWMAlert alert];
+  [alert setKind:MWMAlertKindConfirm];
+  [alert setMessageText:[NSString stringWithFormat:@"Switch to “%@”?", name]];
+  [alert setInformativeText:[NSString stringWithFormat:@"MWM restarts to use it. “%@” stays as it is, and you can switch back from the same menu.", running]];
+  [alert addButtonWithTitle:@"Switch and Restart"];
+  [alert addButtonWithTitle:@"Cancel"];
+  if ([self run:alert] != NSAlertFirstButtonReturn) return;
+  [self switchToProfileNamed:name];
+}
+
+// YES when it switched (and restarted). A profile that can't load is left alone and the person is told why.
+- (BOOL)switchToProfileNamed:(NSString *)name {
+  NSString *why = [MWMProfiles problemUsingNamed:name];
+  if (why != nil) {
+    MWMAlert *alert = [MWMAlert alert];
+    [alert setKind:MWMAlertKindWarning];
+    [alert setMessageText:[NSString stringWithFormat:@"“%@” can't be used yet", name]];
+    [alert setInformativeText:[NSString stringWithFormat:@"%@\n\nMWM keeps running “%@”.", why, [MWMProfiles activeName]]];
+    [alert addButtonWithTitle:@"Open in Settings"];
+    [alert addButtonWithTitle:@"Cancel"];
+    if ([self run:alert] == NSAlertFirstButtonReturn) [[ConfigurationWindowController sharedController] showSettingsOnProfileNamed:name];
+    return NO;
+  }
+  if (![MWMProfiles setActiveName:name]) return NO;
+  [[ConfigurationWindowController sharedController] closeBeforeRestart];
+  if (self.relaunchHandler != nil) self.relaunchHandler(); else [(MWMAppDelegate *)[NSApp delegate] relaunch];
+  return YES;
 }
 
 - (void)manageProfiles:(id)sender { [[ConfigurationWindowController sharedController] showConfigurationSection:ConfigurationFormSectionProfiles]; }

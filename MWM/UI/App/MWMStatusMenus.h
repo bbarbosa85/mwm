@@ -23,6 +23,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class MWMAlert;
+
 @interface MWMStatusMenus : NSObject <NSMenuDelegate, NSMenuItemValidation>
 
 + (instancetype)shared;
@@ -40,6 +42,15 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showProfiles:(NSArray<NSString *> *)names active:(NSString *)active inMenu:(NSMenu *)menu;
 
 // Asks for a name and saves the open windows (tests call this without the dialog).
+// Choosing a profile in the menu: asks, then makes it the running profile and restarts MWM.
+// A profile with errors is not switched to; the alert offers to open it in Settings.
+- (void)profileChosen:(NSMenuItem *)item;
+// The switch without the question (for the confirmation, and for tests).
+- (BOOL)switchToProfileNamed:(NSString *)name;
+// Tests replace these so no window shows and nothing restarts.
+@property (copy, nullable) NSModalResponse (^alertRunner)(MWMAlert *alert);
+@property (copy, nullable) void (^relaunchHandler)(void);
+
 - (void)saveSnapshotNamed:(NSString *)name keep:(BOOL)keep;
 // Turns "Restore", "Update" ... for one snapshot into menu items (also for tests).
 - (NSMenu *)menuForSnapshotNamed:(NSString *)name keep:(BOOL)keep;

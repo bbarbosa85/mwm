@@ -2,6 +2,10 @@
 
 Open it with **Settings…** (⌘,) in the menu bar. It edits the profile you pick, saves as you go, and restarts MWM when you press **Apply and Restart**. The window is always 1080 pt wide and only changes in height (at least 520 pt); every page is laid out for that width, so a page never changes it. The profile files it writes are described in [Profiles](configuration-yaml.md).
 
+## The welcome tour
+
+The first time MWM runs on a Mac (no `~/.mwm` folder, and no `~/.mwm.yml` or Slate file to bring in), a window with five steps opens before anything else: **Welcome** (what MWM does and what the tour covers), **Your screens** (the displays it found, drawn where they sit, with **Detect screens** to look again), **Shortcuts to start** (a few of the shortcuts a new profile has), **Make your own** (the four actions) and **Profiles**, where you name your first profile. Pick a step on the left or use **Next** and **Back**. **Skip tour** closes it and creates nothing; **Open Settings** (on the last step) saves the starting shortcuts, with your screens named, as a profile with that name, makes it the running one and opens this window. It is shown once.
+
 ## The sidebar
 
 | Group | Pages | What belongs there |
@@ -17,7 +21,7 @@ Modifiers, Bindings, Displays, Slots and the pages under Options are saved in th
 
 From left to right:
 
-- **The profile button.** It names the profile being edited. Its menu lists every profile (a check on the one being edited, "running" on the one MWM is using) and **Manage profiles…**. When the profile being edited is not the running one, a **not applied** chip says so: MWM switches to it only when you press **Apply and Restart**. Closing the window with an unapplied choice asks first.
+- **The profile button.** It names the profile being edited. Its menu lists every profile (a check on the one being edited, "running" on the one MWM is using) and **Manage profiles…**. When the profile being edited is not the running one, a **not applied** chip says so: MWM switches to it only when you press **Apply and Restart**. Closing the window with an unapplied choice asks first. (Choosing a profile from the menu bar's **Profiles** list is different: it asks, then switches and restarts right away.)
 - **The saved state.** *Saved* when the file matches the form. Hover it to see the file.
 - **Whether it is valid**, in the middle: errors and warnings, each one clickable to go to the entry it is about.
 - **Apply and Restart**, **Save** (⌘S) and **Close** (⌘W). Changes are written as soon as they are valid, so Save only matters for a change that had errors; Apply and Restart saves, makes the chosen profile the running one and restarts MWM.
@@ -37,7 +41,7 @@ A page that opens another (a shortcut or a slot being edited) hides the header a
 - **Action.** Four cards for the most common actions, each with an icon and a line saying what it does: **Focus app**, **Move to slot**, **Throw to screen** and **Push**. **More actions** opens the rest as a list: Focus window, Resize, Nudge, Save snapshot, Restore snapshot, Window hints, Grid, Switch windows, Relaunch and **Advanced…** (the action as text). A shortcut that uses one of those shows its own card too.
 - **The settings of the action** (a second card), with inputs at the right of each row:
   - *Focus app*: an installed app from the list, or type any name or command.
-  - *Move to slot*: a search box and a filter (All slots, Presets, Custom, and **Manage slots…**) over the slots, each with a picture, and **On screen**.
+  - *Move to slot*: a search box and a filter (All slots, Presets, Custom, and **Manage slots…**) over the slots, each with a picture, and **Display**: your connected screens drawn where they sit on your desk (click one), with **Current screen** and **Manage displays…** under the picture. A screen named but not connected shows as a chip.
   - *Throw to screen*: **To screen**, then **Window size** as three cards: *Fill the screen* (`resize`), *Keep its size* (`noresize`) or *Custom size* (`resize:<width>;<height>`, with fields for the two expressions).
   - *Push*: the direction, then **Style** as four cards: *Keep its size* (the default), *Centered*, *Full bar* and *Set thickness*, which adds the thickness with its unit (%, px or 1 of N). Then the screen, and the result as a small picture with what it writes.
 - **Screens.** Every screen list offers the screens you named on the Displays page and every connected display. A display with no name yet is marked *new*, and gets a name (the Displays page's suggestion) when the shortcut is saved. **Manage displays…** opens the Displays page (asking first if an existing shortcut has unsaved changes).
@@ -54,7 +58,12 @@ The gallery shows presets and your slots as cards, with a search box. A slot ope
 
 ## Displays
 
-Detects the connected screens and names them (`built-in`, `Samsung Odyssey 5120x1440`, with `#2` for identical ones). The names are what shortcuts use for *On screen* and *To screen*.
+Your screens, one row for each connected screen, in the order they sit. Each row has the name shortcuts use (edit it in place), the screen and its size, how the name finds it (its model, a screen number, or any screen of a size) and what uses it. A screen with no name offers **Name it**, and **Detect Again** names every such screen at once.
+
+- **One name for a screen.** A screen has a single row. If a file also has another name for the same screen (one that finds it by its model, another by its number, say), the other name is shown under it with **Merge into “name”**, which points every shortcut and slot at the screen's own name and removes the extra one. Nothing is merged until you press it.
+- **Renaming** a screen changes the name in every shortcut, slot and alias that uses it, and says how many places it changed.
+- A connected screen can't be removed. A name found by a screen number has **Use model**, which finds the screen by its model instead, since a number changes when you plug or unplug a screen.
+- **Not connected** lists names with no screen on this Mac (from another computer, an import or an example) and how many shortcuts use each. Removing a name that something uses asks which screen they use instead: **Current screen** (the one you are on), which suits moves and pushes, or any other name (a throw needs one, since it has to go somewhere). **Remove unused** clears the names nothing uses.
 
 ## Options
 
@@ -64,7 +73,7 @@ Detects the connected screens and names them (`built-in`, `Samsung Odyssey 5120x
 
 - **Snapshots** saves where every window is and restores it. See [Configuration](configuration-yaml.md#snapshots).
 - **Backup** syncs profiles and snapshots with a private GitHub gist (needs a token).
-- **Profiles** lists them as cards. **Add profile** asks where it comes from (the running one, a copy of any profile, or a file), then its name with a short summary of what it holds. A card can rename, duplicate, delete, or **Use** a profile (edit it now; it runs after Apply and Restart).
+- **Profiles** lists them as cards. **Add profile** asks where it comes from (the running one, a copy of any profile, or a file), then its name with a short summary of what it holds. Once it is made, MWM asks **Use “name” now?**: **Use and Restart** makes it the running profile, restarts MWM and opens Settings again on the Profiles page, where it shows as active; **Not now** keeps what is running. Each card has a big **Activate** button (the running profile shows an **Active** chip instead): it asks, then makes that profile the running one, restarts MWM and reopens Settings on the Profiles page. The **···** menu holds **Duplicate**, **Rename…** and **Delete**. To edit a profile without running it, pick it from the profile button in the bottom bar.
 
 ## The design system
 

@@ -15,6 +15,7 @@
 //  along with this program.  If not, see http://www.gnu.org/licenses
 
 #import "MWMProfiles.h"
+#import "MWMConfigValidator.h"
 
 static NSString *gHome = nil;
 static NSString *const kDefaultName = @"default";
@@ -235,6 +236,13 @@ static NSError *ConfigurationError(NSString *message) {
     [fm copyItemAtPath:path toPath:backup error:nil];
   }
   return [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:error];
+}
+
++ (NSString *)problemUsingNamed:(NSString *)name {
+  NSString *text = [NSString stringWithContentsOfFile:[self pathForName:name] encoding:NSUTF8StringEncoding error:nil];
+  if (text == nil) return @"The file can't be read.";
+  MWMConfigValidationResult *result = [MWMConfigValidator validateSource:text];
+  return result.errorCount > 0 ? result.issues[0].message : nil;
 }
 
 @end

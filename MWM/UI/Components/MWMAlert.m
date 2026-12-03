@@ -29,6 +29,16 @@ static const CGFloat kPadding = 22;
 @property (weak) NSWindow *sheetParent;
 @end
 
+// A button's target is a weak reference, and an alert shown without waiting (a sheet, or show) is not kept by
+// the code that made it. Alerts that are on screen are held here until they are answered or dismissed, so their
+// buttons always have something to call.
+static NSMutableSet<MWMAlert *> *OnScreen(void) {
+  static NSMutableSet *alerts;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{ alerts = [NSMutableSet set]; });
+  return alerts;
+}
+
 @implementation MWMAlert
 
 + (instancetype)alert {
@@ -184,6 +194,7 @@ static const CGFloat kPadding = 22;
 
 - (void)show {
   NSPanel *panel = [self window];
+  [OnScreen() addObject:self];
   [panel center];
   [NSApp activateIgnoringOtherApps:YES];
   [panel makeKeyAndOrderFront:nil];
@@ -191,6 +202,7 @@ static const CGFloat kPadding = 22;
 
 - (void)dismiss {
   [self.panel orderOut:nil];
+  [OnScreen() removeObject:self];
 }
 
 - (NSModalResponse)runModal {
@@ -206,8 +218,12 @@ static const CGFloat kPadding = 22;
 - (void)beginSheetModalForWindow:(NSWindow *)parent completionHandler:(void (^)(NSModalResponse))handler {
   NSPanel *panel = [self window];
   self.sheetParent = parent;
+  [OnScreen() addObject:self];
+  __weak MWMAlert *weakSelf = self;   // the set holds the alert; the sheet's own block must not hold it as well
   [parent beginSheet:panel completionHandler:^(NSModalResponse response) {
     [panel orderOut:nil];
+    MWMAlert *alert = weakSelf;
+    if (alert != nil) [OnScreen() removeObject:alert];
     if (handler) handler(response);
   }];
 }

@@ -29,6 +29,8 @@
 #import "MWMConfigDocument.h"
 #import "MWMDisplays.h"
 #import "MWMLegacyMigration.h"
+#import "MWMWelcomeWindow.h"
+#import "MWMProfiles.h"
 #import "StringTokenizer.h"
 #import "Snapshot.h"
 #import "SnapshotList.h"
@@ -140,7 +142,10 @@ static MWMConfig *_instance = nil;
 
   // On the first launch with ~/.mwm: moves ~/.mwm.yml in and imports any Slate files, which are only read.
   // After that MWM loads the active configuration only; ~/.slate is never loaded.
+  BOOL noFolderYet = ![MWMProfiles folderExists];
   [MWMLegacyMigration runStartupMigration];
+  // No folder, and nothing to move or import into one: MWM has never been set up on this Mac.
+  if (noFolderYet && ![MWMProfiles folderExists]) [MWMWelcomeWindow noteLaunchWithNoConfiguration];
   [MWMLegacyMigration runFormatMigration];
 
   NSString *ymlPath = [MWMConfigDocument defaultPath];
@@ -153,6 +158,9 @@ static MWMConfig *_instance = nil;
   if (yamlError != nil || !loadedYAML) {
     NSString *message = yamlError ? [NSString stringWithFormat:@"%@ has an error", shownPath] : @"No profile yet";
     MWMLogger(@"  ERROR %@: %@", message, [yamlError localizedDescription]);
+    if (!hasYAML && yamlError == nil && [MWMWelcomeWindow isPending]) {   // the welcome says it all
+      return [self loadConfigFileWithPath:[[NSBundle mainBundle] pathForResource:@"default" ofType:@"slate"]];
+    }
     MWMAlert *alert = [MWMAlert alert];
     [alert setShowsAppIcon:YES];
     alert.kind = MWMAlertKindWarning;

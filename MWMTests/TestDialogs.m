@@ -66,6 +66,46 @@
   XCTAssertEqual(last.tag, NSAlertFirstButtonReturn + 2);
 }
 
+- (NSButton *)buttonTitled:(NSString *)title in:(NSView *)root {
+  if ([root isKindOfClass:[NSButton class]] && [[(NSButton *)root title] isEqualToString:title]) return (NSButton *)root;
+  for (NSView *view in root.subviews) { NSButton *found = [self buttonTitled:title in:view]; if (found != nil) return found; }
+  return nil;
+}
+
+// The way the Settings window asks its questions: shown as a sheet, and the code that made the alert returns at once.
+// Its buttons have to answer anyway.
+- (void)testASheetAlertAnswersAfterItsCreatorHasLetGoOfIt {
+  NSWindow *parent = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 600, 400) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  [parent setReleasedWhenClosed:NO];
+  [parent orderFront:nil];
+  __block NSModalResponse answer = 0;
+  __weak MWMAlert *weakAlert = nil;
+  @autoreleasepool {
+    MWMAlert *alert = [MWMAlert alert];
+    [alert setMessageText:@"Use it now?"];
+    [alert addButtonWithTitle:@"Apply"];
+    [alert addButtonWithTitle:@"Cancel"];
+    weakAlert = alert;
+    [alert beginSheetModalForWindow:parent completionHandler:^(NSModalResponse response) { answer = response; }];
+  }
+  NSWindow *sheet = parent.attachedSheet;
+  XCTAssertNotNil(sheet, @"the sheet is up");
+  NSButton *cancel = [self buttonTitled:@"Cancel" in:sheet.contentView];
+  XCTAssertNotNil(cancel);
+  XCTAssertNotNil(weakAlert, @"the alert stays while its sheet is up");
+  @autoreleasepool {   // what the click autoreleases must not outlive it, or the alert looks held
+    [cancel performClick:nil];
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:3];
+    while (parent.attachedSheet != nil && [deadline timeIntervalSinceNow] > 0) [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+  }
+  XCTAssertNil(parent.attachedSheet, @"clicking Cancel closes the sheet");
+  XCTAssertEqual(answer, NSAlertSecondButtonReturn, @"and answers");
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2];
+  while (weakAlert != nil && [deadline timeIntervalSinceNow] > 0) @autoreleasepool { [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]]; }
+  XCTAssertNil(weakAlert, @"and lets go of the alert once answered");
+  [parent orderOut:nil];
+}
+
 - (void)testAnAlertWithNoButtonsGetsOK {
   MWMAlert *alert = [MWMAlert alert];
   [alert setMessageText:@"Done"];

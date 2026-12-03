@@ -521,18 +521,87 @@ static const NSUInteger kMaxAliasDepth = 20;
   return [MWMConfigFormat textForDocument:self header:kHeader];
 }
 
-- (void)renameReferencesFrom:(NSString *)from to:(NSString *)to {
+- (NSUInteger)renameReferencesFrom:(NSString *)from to:(NSString *)to {
   NSString *old = [NSString stringWithFormat:@"${%@}", from], *new = [NSString stringWithFormat:@"${%@}", to];
+  NSUInteger changed = 0;
+  NSString *(^replace)(NSString *, BOOL *) = ^NSString *(NSString *text, BOOL *did) {
+    if ([text rangeOfString:old].location == NSNotFound) return text;
+    *did = YES;
+    return [text stringByReplacingOccurrencesOfString:old withString:new];
+  };
   for (MWMBindingEntry *binding in self.bindings) {
-    binding.action = [binding.action stringByReplacingOccurrencesOfString:old withString:new];
-    if (binding.key) binding.key = [binding.key stringByReplacingOccurrencesOfString:old withString:new];
-    if (binding.modifiers) binding.modifiers = [binding.modifiers stringByReplacingOccurrencesOfString:old withString:new];
+    BOOL did = NO;
+    binding.action = replace(binding.action, &did);
+    if (binding.key) binding.key = replace(binding.key, &did);
+    if (binding.modifiers) binding.modifiers = replace(binding.modifiers, &did);
+    if (did) changed++;
   }
   for (NSArray *section in @[self.modifiers, self.monitors, self.positions, self.aliases]) {
     for (MWMConfigEntry *entry in section) {
-      if ([entry.value isKindOfClass:[NSString class]]) entry.value = [entry.value stringByReplacingOccurrencesOfString:old withString:new];
+      if (![entry.value isKindOfClass:[NSString class]]) continue;
+      BOOL did = NO;
+      entry.value = replace(entry.value, &did);
+      if (did) changed++;
     }
   }
+  return changed;
+}
+
+// The text without its trailing screen, or nil when it can't be written that way.
+static NSString *WithoutScreen(NSString *text, NSString *reference) {
+  NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+  if ([trimmed hasPrefix:@"throw"]) return nil;
+  NSString *suffix = [@" " stringByAppendingString:reference];
+  if (![trimmed hasSuffix:suffix] || [[trimmed substringToIndex:[trimmed length] - [suffix length]] rangeOfString:reference].location != NSNotFound) return nil;
+  return [trimmed substringToIndex:[trimmed length] - [suffix length]];
+}
+
+- (BOOL)rewriteScreenReferencesTo:(NSString *)name apply:(BOOL)apply {
+  NSString *reference = [NSString stringWithFormat:@"${%@}", name];
+  BOOL ok = YES;
+  for (MWMBindingEntry *binding in self.bindings) {
+    if ([binding.action rangeOfString:reference].location == NSNotFound) continue;
+    NSString *changed = WithoutScreen(binding.action, reference);
+    if (changed == nil) { ok = NO; continue; }
+    if (apply) binding.action = changed;
+  }
+  for (NSArray *section in @[self.positions, self.aliases]) {
+    for (MWMConfigEntry *entry in section) {
+      if (![entry.value isKindOfClass:[NSString class]] || [entry.value rangeOfString:reference].location == NSNotFound) continue;
+      NSString *changed = WithoutScreen(entry.value, reference);
+      if (changed == nil) { ok = NO; continue; }
+      if (apply) entry.value = changed;
+    }
+  }
+  for (NSArray *section in @[self.modifiers, self.monitors]) {
+    for (MWMConfigEntry *entry in section) if ([entry.value isKindOfClass:[NSString class]] && [entry.value rangeOfString:reference].location != NSNotFound) ok = NO;
+  }
+  for (MWMBindingEntry *binding in self.bindings) {
+    if ([binding.key rangeOfString:reference].location != NSNotFound || [binding.modifiers rangeOfString:reference].location != NSNotFound) ok = NO;
+  }
+  return ok;
+}
+
+- (BOOL)canDropScreenReferencesTo:(NSString *)name { return [self rewriteScreenReferencesTo:name apply:NO]; }
+
+- (BOOL)dropScreenReferencesTo:(NSString *)name {
+  if (![self canDropScreenReferencesTo:name]) return NO;
+  [self rewriteScreenReferencesTo:name apply:YES];
+  return YES;
+}
+
+- (MWMNameUses)usesOfName:(NSString *)name {
+  NSString *reference = [NSString stringWithFormat:@"${%@}", name];
+  MWMNameUses uses = {0, 0, 0};
+  for (MWMBindingEntry *binding in self.bindings) {
+    if ([binding.action rangeOfString:reference].location != NSNotFound || [binding.key rangeOfString:reference].location != NSNotFound ||
+        [binding.modifiers rangeOfString:reference].location != NSNotFound) uses.shortcuts++;
+  }
+  for (MWMConfigEntry *entry in self.positions) if ([entry.value isKindOfClass:[NSString class]] && [entry.value rangeOfString:reference].location != NSNotFound) uses.slots++;
+  for (NSArray *section in @[self.modifiers, self.monitors, self.aliases]) {
+    for (MWMConfigEntry *entry in section) if ([entry.value isKindOfClass:[NSString class]] && [entry.value rangeOfString:reference].location != NSNotFound) uses.others++;
+  }
+  return uses;
 }
 
 - (BOOL)writeToFile:(NSString *)path error:(NSError **)error {
