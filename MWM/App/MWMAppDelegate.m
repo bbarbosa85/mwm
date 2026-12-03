@@ -24,6 +24,7 @@
 #import "MWMAppDelegate.h"
 #import "MWMDesignGallery.h"
 #import "MWMAboutWindow.h"
+#import "MWMWelcomeWindow.h"
 #import "MWMUpdateChecker.h"
 #import "MWMStatusMenus.h"
 #import "MWMConfig.h"
@@ -459,6 +460,8 @@ OSStatus OnModifiersChangedEvent(EventHandlerCallRef nextHandler, EventRef theEv
   }
   // MWM restarted from Settings (a new profile was put to use): open Settings again where it was.
   dispatch_async(dispatch_get_main_queue(), ^{ [ConfigurationWindowController reopenIfAsked]; });
+  // The first time MWM runs on a Mac: a short tour.
+  dispatch_async(dispatch_get_main_queue(), ^{ [MWMWelcomeWindow showIfPending]; });
   // A few seconds after MWM opens, look for a new version (unless turned off in the settings).
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
     [[MWMUpdateChecker shared] checkAutomatically];

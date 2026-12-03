@@ -2,6 +2,10 @@
 
 Open it with **Settings…** (⌘,) in the menu bar. It edits the profile you pick, saves as you go, and restarts MWM when you press **Apply and Restart**. The window is always 1080 pt wide and only changes in height (at least 520 pt); every page is laid out for that width, so a page never changes it. The profile files it writes are described in [Profiles](configuration-yaml.md).
 
+## The welcome tour
+
+The first time MWM runs on a Mac (no `~/.mwm` folder, and no `~/.mwm.yml` or Slate file to bring in), a window with four steps opens before anything else: **Your screens** (the displays it found, drawn where they sit), **Shortcuts to start** (a few of the shortcuts a new profile has), **Make your own** (the four actions) and **Profiles**. Pick a step on the left or use **Next** and **Back**; **Skip tour** closes it and **Open Settings** (on the last step) opens this window. It is shown once.
+
 ## The sidebar
 
 | Group | Pages | What belongs there |

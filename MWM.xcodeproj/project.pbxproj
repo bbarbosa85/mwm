@@ -18,9 +18,11 @@
 		5E1A0C0B2D00000000000905 /* TestUpdateChecker.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000904 /* TestUpdateChecker.m */; };
 		5E1A0C0B2D00000000000872 /* TestExampleConfigs.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000871 /* TestExampleConfigs.m */; };
 		5E1A0C0B2D00000000000862 /* TestStatusMenus.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000861 /* TestStatusMenus.m */; };
+		5E1A0C0B2D0000000000F0B4 /* TestWelcome.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E0B4 /* TestWelcome.m */; };
 		5E1A0C0B2D00000000000852 /* MWMStatusMenus.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000851 /* MWMStatusMenus.m */; };
 		5E1A0C0B2D00000000000842 /* TestDialogs.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000841 /* TestDialogs.m */; };
 		5E1A0C0B2D00000000000835 /* MWMAboutWindow.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000834 /* MWMAboutWindow.m */; };
+		5E1A0C0B2D0000000000F0B2 /* MWMWelcomeWindow.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E0B2 /* MWMWelcomeWindow.m */; };
 		5E1A0C0B2D00000000000822 /* TestConfigurationSnapshots.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000821 /* TestConfigurationSnapshots.m */; };
 		5E1A0C0B2D00000000000805 /* ConfigurationSnapshotsView.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000804 /* ConfigurationSnapshotsView.m */; };
 		5E1A0C0B2D00000000000812 /* TestMWMSnapshots.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000811 /* TestMWMSnapshots.m */; };
@@ -227,12 +229,15 @@
 		5E1A0C0B2D00000000000902 /* MWMUpdateChecker.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = App/MWMUpdateChecker.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000904 /* TestUpdateChecker.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TestUpdateChecker.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000871 /* TestExampleConfigs.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TestExampleConfigs.m; sourceTree = "<group>"; };
+		5E1A0C0B2D0000000000E0B4 /* TestWelcome.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TestWelcome.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000861 /* TestStatusMenus.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TestStatusMenus.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000850 /* MWMStatusMenus.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MWMStatusMenus.h; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000851 /* MWMStatusMenus.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MWMStatusMenus.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000841 /* TestDialogs.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TestDialogs.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000833 /* MWMAboutWindow.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MWMAboutWindow.h; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000834 /* MWMAboutWindow.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MWMAboutWindow.m; sourceTree = "<group>"; };
+		5E1A0C0B2D0000000000E0B1 /* MWMWelcomeWindow.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MWMWelcomeWindow.h; sourceTree = "<group>"; };
+		5E1A0C0B2D0000000000E0B2 /* MWMWelcomeWindow.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MWMWelcomeWindow.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000821 /* TestConfigurationSnapshots.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TestConfigurationSnapshots.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000803 /* ConfigurationSnapshotsView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ConfigurationSnapshotsView.h; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000804 /* ConfigurationSnapshotsView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ConfigurationSnapshotsView.m; sourceTree = "<group>"; };
@@ -618,6 +623,7 @@
 				5E1A0C0B2D00000000000916 /* TestConfigurationModifiers.m */,
 				5E1A0C0B2D00000000000871 /* TestExampleConfigs.m */,
 				5E1A0C0B2D00000000000861 /* TestStatusMenus.m */,
+				5E1A0C0B2D0000000000E0B4 /* TestWelcome.m */,
 				5E1A0C0B2D00000000000841 /* TestDialogs.m */,
 				5E1A0C0B2D00000000000821 /* TestConfigurationSnapshots.m */,
 				5E1A0C0B2D00000000000811 /* TestMWMSnapshots.m */,
@@ -898,6 +904,8 @@
 			children = (
 				5E1A0C0B2D00000000000833 /* MWMAboutWindow.h */,
 				5E1A0C0B2D00000000000834 /* MWMAboutWindow.m */,
+				5E1A0C0B2D0000000000E0B1 /* MWMWelcomeWindow.h */,
+				5E1A0C0B2D0000000000E0B2 /* MWMWelcomeWindow.m */,
 				5E1A0C0B2D00000000000850 /* MWMStatusMenus.h */,
 				5E1A0C0B2D00000000000851 /* MWMStatusMenus.m */,
 			);
@@ -1250,6 +1258,7 @@
 				5E1A0C0B2D0000000000F015 /* ConfigurationBackupView.m in Sources */,
 				5E1A0C0B2D0000000000F025 /* ConfigurationProfilesView.m in Sources */,
 				5E1A0C0B2D00000000000835 /* MWMAboutWindow.m in Sources */,
+				5E1A0C0B2D0000000000F0B2 /* MWMWelcomeWindow.m in Sources */,
 				5E1A0C0B2D00000000000852 /* MWMStatusMenus.m in Sources */,
 				5E1A0C0B2D00000000000721 /* ConfigurationKeyboardView.m in Sources */,
 				5E1A0C0B2D00000000000733 /* ConfigurationKeyboardMapView.m in Sources */,
@@ -1347,6 +1356,7 @@
 				5E1A0C0B2D00000000000917 /* TestConfigurationModifiers.m in Sources */,
 				5E1A0C0B2D00000000000872 /* TestExampleConfigs.m in Sources */,
 				5E1A0C0B2D00000000000862 /* TestStatusMenus.m in Sources */,
+				5E1A0C0B2D0000000000F0B4 /* TestWelcome.m in Sources */,
 				5E1A0C0B2D00000000000842 /* TestDialogs.m in Sources */,
 				5E1A0C0B2D00000000000822 /* TestConfigurationSnapshots.m in Sources */,
 				5E1A0C0B2D00000000000812 /* TestMWMSnapshots.m in Sources */,

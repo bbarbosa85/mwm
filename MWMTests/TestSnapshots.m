@@ -28,6 +28,7 @@
 #import "ConfigurationPresetsView.h"
 #import "ConfigurationSettingsView.h"
 #import "MWMAboutWindow.h"
+#import "MWMWelcomeWindow.h"
 #import "MWMAlert.h"
 #import "ConfigurationSnapshotsView.h"
 #import "MWMSnapshots.h"
@@ -430,6 +431,15 @@ static NSData *PixelsOf(NSBitmapImageRep *rep) {
 
     NSView *about = [MWMAboutWindow contentView];
     [self checkView:about size:about.frame.size name:@"about" dark:d];
+
+    [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Studio Display" width:2560 height:1440 builtIn:NO x:0 y:0], [MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:2560 y:458]]];
+    for (NSInteger step = 0; step < 4; step++) {
+      MWMWelcomeView *welcome = [MWMWelcomeView welcomeView];
+      welcome.step = step;
+      [welcome layoutSubtreeIfNeeded];
+      [self checkView:welcome size:welcome.frame.size name:[NSString stringWithFormat:@"welcome-%ld", (long)step] dark:d];
+    }
+    [MWMDisplays setConnectedOverride:nil];
 
     NSString *screens = [[NSProcessInfo processInfo] environment][@"MWM_SCREENS_DIR"];
     NSArray *kinds = @[@[@"confirm", @(MWMAlertKindConfirm), @"Discard your changes?", @"This slot has changes that haven't been saved."],
