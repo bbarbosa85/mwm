@@ -23,6 +23,7 @@ typedef NS_ENUM(NSInteger, ScreenTileStyle) { ScreenTileScreen, ScreenTileChip, 
 @property (copy) NSString *line1;
 @property (copy, nullable) NSString *line2;
 @property (copy, nullable) NSString *symbol;
+@property (copy) NSString *value;
 @end
 
 @implementation ScreenTile
@@ -94,6 +95,8 @@ typedef NS_ENUM(NSInteger, ScreenTileStyle) { ScreenTileScreen, ScreenTileChip, 
     [self setIdentifier:@"screen-map"];
     _screens = @[];
     _selected = @"";
+    _extras = @[];
+    _showsCurrent = YES;
     _desk = [[NSView alloc] init];
     [_desk setTranslatesAutoresizingMaskIntoConstraints:NO];
     _chips = [NSStackView stackViewWithViews:@[]];
@@ -120,6 +123,8 @@ typedef NS_ENUM(NSInteger, ScreenTileStyle) { ScreenTileScreen, ScreenTileChip, 
 }
 
 - (void)setScreens:(NSArray<NSDictionary *> *)screens { _screens = [screens copy]; [self rebuild]; }
+- (void)setExtras:(NSArray<NSDictionary *> *)extras { _extras = [extras copy]; [self rebuild]; }
+- (void)setShowsCurrent:(BOOL)shows { _showsCurrent = shows; [self rebuild]; }
 - (void)setSelected:(NSString *)selected { _selected = [selected copy] ?: @""; [self rebuild]; }
 
 - (ScreenTile *)tileWithStyle:(ScreenTileStyle)style line1:(NSString *)line1 line2:(NSString *)line2 value:(NSString *)value chosen:(BOOL)chosen {
@@ -128,6 +133,7 @@ typedef NS_ENUM(NSInteger, ScreenTileStyle) { ScreenTileScreen, ScreenTileChip, 
   [tile setTitle:@""];
   [tile setTarget:self];
   [tile setAction:@selector(tileClicked:)];
+  tile.value = value ?: @"";
   tile.style = style; tile.line1 = line1; tile.line2 = line2; tile.chosen = chosen;
   [tile setToolTip:line2 ? [NSString stringWithFormat:@"%@ · %@", line1, line2] : line1];
   [tile setAccessibilityLabel:line1];
@@ -142,7 +148,7 @@ typedef NS_ENUM(NSInteger, ScreenTileStyle) { ScreenTileScreen, ScreenTileChip, 
   for (NSView *view in [self.chips.arrangedSubviews copy]) { [self.chips removeArrangedSubview:view]; [view removeFromSuperview]; }
   self.deskTiles = [NSMutableArray array];
   self.deskScreens = [NSMutableArray array];
-  BOOL known = [self.selected length] == 0;
+  BOOL known = [self.selected length] == 0 && self.showsCurrent;
   NSMutableArray *offDesk = [NSMutableArray array];
   for (NSDictionary *screen in self.screens) {
     NSString *value = screen[@"value"];
@@ -156,13 +162,26 @@ typedef NS_ENUM(NSInteger, ScreenTileStyle) { ScreenTileScreen, ScreenTileChip, 
     [self.deskTiles addObject:tile];
     [self.deskScreens addObject:screen];
   }
-  ScreenTile *current = [self tileWithStyle:ScreenTileChip line1:@"Current screen" line2:nil value:@"" chosen:[self.selected length] == 0];
-  current.symbol = @"location";
-  [current.widthAnchor constraintEqualToConstant:134].active = YES;
-  [current.heightAnchor constraintEqualToConstant:kChipHeight].active = YES;
-  [self.chips addArrangedSubview:current];
+  if (self.showsCurrent) {
+    ScreenTile *current = [self tileWithStyle:ScreenTileChip line1:@"Current screen" line2:nil value:@"" chosen:[self.selected length] == 0];
+    current.symbol = @"location";
+    [current.widthAnchor constraintEqualToConstant:134].active = YES;
+    [current.heightAnchor constraintEqualToConstant:kChipHeight].active = YES;
+    [self.chips addArrangedSubview:current];
+  } else if ([self.selected length] == 0) {
+    known = NO;
+  }
+  for (NSDictionary *extra in self.extras) {
+    if ([extra[@"value"] isEqualToString:self.selected]) known = YES;
+    ScreenTile *chip = [self tileWithStyle:ScreenTileChip line1:extra[@"title"] line2:nil value:extra[@"value"] chosen:[extra[@"value"] isEqualToString:self.selected]];
+    chip.symbol = extra[@"symbol"];
+    NSSize size = [extra[@"title"] sizeWithAttributes:@{NSFontAttributeName: [MWMTheme fontSmall]}];
+    [chip.widthAnchor constraintEqualToConstant:ceil(size.width) + (extra[@"symbol"] ? 46 : 26)].active = YES;
+    [chip.heightAnchor constraintEqualToConstant:kChipHeight].active = YES;
+    [self.chips addArrangedSubview:chip];
+  }
   NSMutableArray *others = [offDesk mutableCopy];
-  if (!known) [others addObject:@{@"value": self.selected, @"title": self.selected, @"unknown": @YES}];
+  if (!known && [self.selected length] > 0) [others addObject:@{@"value": self.selected, @"title": self.selected, @"unknown": @YES}];
   for (NSDictionary *screen in others) {
     NSString *title = [screen[@"unknown"] boolValue] ? screen[@"title"] : screen[@"title"];
     NSString *line = [NSString stringWithFormat:@"%@ · not connected", title];
@@ -211,9 +230,7 @@ typedef NS_ENUM(NSInteger, ScreenTileStyle) { ScreenTileScreen, ScreenTileChip, 
 - (BOOL)isFlipped { return YES; }
 
 - (void)tileClicked:(ScreenTile *)tile {
-  NSString *identifier = [tile identifier];
-  NSString *value = [identifier isEqualToString:@"screen-current"] ? @"" : [identifier substringFromIndex:[@"screen-" length]];
-  if (self.onChoose) self.onChoose(value);
+  if (self.onChoose) self.onChoose(tile.value);
 }
 
 - (void)manageClicked:(id)sender { if (self.onManage) self.onManage(); }

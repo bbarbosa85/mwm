@@ -21,6 +21,10 @@ NS_ASSUME_NONNULL_BEGIN
 // Each item: @"value" (what to write), @"title" (the name shown), and optionally @"display" (an MWMDisplay, drawn on the
 // desk), @"isNew" (YES for a screen with no name yet).
 @property (copy) NSArray<NSDictionary *> *screens;
+// Chips for choices that are not a screen, after Current screen: @"value", @"title" and @"symbol".
+@property (copy) NSArray<NSDictionary *> *extras;
+// Whether "Current screen" is offered (a throw has to go somewhere else).
+@property (assign) BOOL showsCurrent;
 @property (copy) NSString *selected;            // a value, or "" for the current screen
 @property (copy, nullable) void (^onChoose)(NSString *value);
 @property (copy, nullable) void (^onManage)(void);

@@ -457,7 +457,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
     [content.topAnchor constraintEqualToAnchor:row.topAnchor constant:10], [content.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-10],
   ]];
   // The inputs sit at the right of the row; a list takes all the room the label leaves.
-  if ([identifier isEqualToString:@"row-slot"] || [identifier isEqualToString:@"row-screen"]) {
+  if ([identifier isEqualToString:@"row-slot"] || [identifier isEqualToString:@"row-screen"] || [identifier isEqualToString:@"row-throw"]) {
     [[content.leadingAnchor constraintEqualToAnchor:name.trailingAnchor constant:8] setActive:YES];
     [[[views firstObject].widthAnchor constraintEqualToAnchor:content.widthAnchor] setActive:YES];
   }
@@ -556,8 +556,9 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
   }
 }
 
-// The screens drawn where they sit on the desk, to pick one for a move.
-- (ConfigurationScreenMap *)screenMapSelecting:(NSString *)selected {
+// The screens for a map: each is {value, title, display, isNew}. `wrapped` writes ${name} (throw and push) instead of the
+// bare name (move).
+- (NSArray<NSDictionary *> *)screenMapItemsWrapped:(BOOL)wrapped {
   NSArray<MWMDisplay *> *connected = [MWMDisplays connected];
   BOOL leftToRight = YES;
   for (MWMConfigEntry *entry in self.document.settings) {
@@ -565,7 +566,8 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
   }
   NSMutableArray *screens = [NSMutableArray array];
   for (NSDictionary *option in [self screenOptions]) {
-    NSMutableDictionary *screen = [@{@"value": option[@"name"], @"title": option[@"name"]} mutableCopy];
+    NSString *value = wrapped ? [NSString stringWithFormat:@"${%@}", option[@"name"]] : option[@"name"];
+    NSMutableDictionary *screen = [@{@"value": value, @"title": option[@"name"]} mutableCopy];
     if (option[@"role"] != nil) {
       MWMDisplay *display = [MWMDisplays displayForRole:option[@"role"] in:connected];
       screen[@"display"] = display;
@@ -581,16 +583,30 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
     }
     [screens addObject:screen];
   }
-  ConfigurationScreenMap *map = [ConfigurationScreenMap mapWithScreens:screens selected:selected ?: @""];
+  return screens;
+}
+
+// A map to pick the screen of a move (the bare name, or Current screen) or of a throw (${name}, next or previous).
+- (ConfigurationScreenMap *)screenMapSelecting:(NSString *)selected wrapped:(BOOL)wrapped throwing:(BOOL)throwing onChoose:(void (^)(NSString *value))onChoose {
+  ConfigurationScreenMap *map = [ConfigurationScreenMap mapWithScreens:[self screenMapItemsWrapped:wrapped] selected:selected ?: @""];
+  if (throwing) {
+    map.showsCurrent = NO;
+    map.extras = @[@{@"value": @"next", @"title": @"Next screen", @"symbol": @"arrow.right"}, @{@"value": @"previous", @"title": @"Previous screen", @"symbol": @"arrow.left"}];
+  }
   __weak ConfigurationShortcutEditorView *weakSelf = self;
-  map.onChoose = ^(NSString *value) {
+  map.onChoose = onChoose;
+  map.onManage = ^{ dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf manageDisplays]; }); };
+  return map;
+}
+
+- (ConfigurationScreenMap *)screenMapSelecting:(NSString *)selected {
+  __weak ConfigurationShortcutEditorView *weakSelf = self;
+  return [self screenMapSelecting:selected wrapped:NO throwing:NO onChoose:^(NSString *value) {
     ConfigurationShortcutEditorView *strongSelf = weakSelf;
     if (strongSelf == nil || [value isEqualToString:strongSelf.draftAction.b ?: @""]) return;
     strongSelf.draftAction.b = value;
     dispatch_async(dispatch_get_main_queue(), ^{ [strongSelf refresh]; });
-  };
-  map.onManage = ^{ dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf manageDisplays]; }); };
-  return map;
+  }];
 }
 
 - (void)addManageDisplaysItemTo:(NSPopUpButton *)popup {
@@ -645,11 +661,14 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
       [self addRowWithLabel:@"Direction" content:@[[self popupWithTitles:[MWMAction directions] values:[MWMAction directions] selected:m.a placeholder:nil action:@selector(firstChanged:)]] identifier:@"row-direction"];
       break;
     case MWMActionKindThrow: {
-      NSMutableArray *titles = [NSMutableArray arrayWithObjects:@"next", @"previous", nil], *values = [titles mutableCopy];
-      [self addScreenTitles:titles values:values wrapped:YES];
-      NSPopUpButton *screenPopup = [self popupWithTitles:titles values:values selected:m.a placeholder:nil action:@selector(firstChanged:)];
-      [self addManageDisplaysItemTo:screenPopup];
-      [self addRowWithLabel:@"To screen" content:@[screenPopup] identifier:@"row-throw"];
+      __weak ConfigurationShortcutEditorView *weakSelf = self;
+      ConfigurationScreenMap *map = [self screenMapSelecting:m.a wrapped:YES throwing:YES onChoose:^(NSString *value) {
+        ConfigurationShortcutEditorView *strongSelf = weakSelf;
+        if (strongSelf == nil || [value isEqualToString:strongSelf.draftAction.a ?: @""]) return;
+        strongSelf.draftAction.a = value;
+        dispatch_async(dispatch_get_main_queue(), ^{ [strongSelf refresh]; });
+      }];
+      [self addRowWithLabel:@"To display" content:@[map] identifier:@"row-throw"];
       [self addThrowStyleRows];
       break;
     }
@@ -958,9 +977,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
     return;
   }
   __weak ConfigurationShortcutEditorView *weakSelf = self;
-  NSMutableArray *screenTitles = [NSMutableArray array], *screenValues = [NSMutableArray array];
-  [self addScreenTitles:screenTitles values:screenValues wrapped:YES];
-  self.pushRows = [ConfigurationPushRows rowsForOptions:options direction:m.a screenTitles:screenTitles screenValues:screenValues onChange:^(MWMPushOptions *changed) {
+  self.pushRows = [ConfigurationPushRows rowsForOptions:options direction:m.a screens:[self screenMapItemsWrapped:YES] onChange:^(MWMPushOptions *changed) {
     weakSelf.draftAction.b = [changed textForDirection:weakSelf.draftAction.a];
     dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf refresh]; });
   } onManageDisplays:^{ dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf manageDisplays]; }); }];

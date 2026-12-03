@@ -287,6 +287,16 @@ static NSString *const kConfig =
   XCTAssertNotNil([self cardFor:MWMActionKindResize in:editor], @"a chosen lesser action gets its card too");
 }
 
+// The tile of the map whose identifier has this word in it.
+- (NSButton *)screenTileContaining:(NSString *)word in:(NSView *)root {
+  if ([[root identifier] hasPrefix:@"screen-"] && [[root identifier] containsString:word] && [root isKindOfClass:[NSButton class]]) return (NSButton *)root;
+  for (NSView *sub in [root subviews]) {
+    NSButton *found = [self screenTileContaining:word in:sub];
+    if (found != nil) return found;
+  }
+  return nil;
+}
+
 - (void)testEveryConnectedDisplayIsAnOptionAndGetsANameWhenSaved {
   [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:0 y:0],
                                       [MWMDisplay displayNamed:@"Odyssey" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
@@ -297,13 +307,15 @@ static NSString *const kConfig =
   [editor startNewWithGroup:nil keyName:nil];
   [editor selectKind:MWMActionKindThrow];
   [self settle];
-  NSPopUpButton *screen = [self popupIn:[self viewIn:editor identifier:@"row-throw"]];
-  NSArray *titles = [screen itemTitles];
-  XCTAssertTrue([titles containsObject:@"Built-in · 1512x982 (new)"], @"%@", titles);
-  XCTAssertTrue([titles containsObject:@"Odyssey · 5120x1440 (new)"], @"%@", titles);
-  XCTAssertEqualObjects([titles lastObject], @"Manage displays…");
-  [screen selectItemWithTitle:@"Odyssey · 5120x1440 (new)"];
-  [NSApp sendAction:[screen action] to:[screen target] from:screen];
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"throw picks its display on the map too");
+  XCTAssertNil([self viewIn:editor identifier:@"screen-current"], @"a throw has to go to another screen");
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-next"]);
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-previous"]);
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-manage"]);
+  NSButton *odyssey = [self screenTileContaining:@"odyssey" in:editor];
+  XCTAssertNotNil(odyssey, @"every connected display is a tile");
+  XCTAssertNotNil([self screenTileContaining:@"built-in" in:editor]);
+  [odyssey performClick:nil];
   [self settle];
   [editor useKeyName:@"t" modifierNames:@[@"ctrl"] groupName:nil];
   [editor save];
@@ -341,6 +353,28 @@ static NSString *const kConfig =
   [(NSButton *)[self viewIn:editor identifier:@"screen-current"] performClick:nil];
   [self settle];
   XCTAssertEqualObjects(editor.draftAction.b, @"", @"back to the current screen");
+}
+
+- (void)testPushPicksItsDisplayOnTheMapToo {
+  [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:0 y:0],
+                                      [MWMDisplay displayNamed:@"Odyssey" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
+  [self addTeardownBlock:^{ [MWMDisplays setConnectedOverride:nil]; }];
+  MWMConfigDocument *doc;
+  ConfigurationShortcutEditorView *editor = [self editorWith:&doc];
+  [editor startNewWithGroup:nil keyName:nil];
+  [editor selectKind:MWMActionKindPush];
+  [self settle];
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"]);
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-current"], @"a push can stay on the current screen");
+  XCTAssertNil([self viewIn:editor identifier:@"screen-next"]);
+  NSButton *odyssey = [self screenTileContaining:@"odyssey" in:editor];
+  XCTAssertNotNil(odyssey);
+  [odyssey performClick:nil];
+  [self settle];
+  XCTAssertTrue([editor.draftAction.b containsString:@"${"], @"the screen is written as its name: %@", editor.draftAction.b);
+  [(NSButton *)[self viewIn:editor identifier:@"screen-current"] performClick:nil];
+  [self settle];
+  XCTAssertFalse([editor.draftAction.b containsString:@"${"], @"back to the current screen: %@", editor.draftAction.b);
 }
 
 - (void)testThrowOffersTheWindowSizeAsCards {

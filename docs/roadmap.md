@@ -2,13 +2,9 @@
 
 What is planned but not built yet. Move an item out when it ships.
 
-## Next: one follow-up
+## Next
 
-(Done: the alerts that answer, the menu bar profile switch, the Displays page, the display map on Move to slot and the welcome tour.)
-
-### The display map for Throw to screen and Push (change)
-
-Move to slot picks its display on a map of your screens. Throw to screen and Push still use a drop-down: give them the same picker (Throw also offers *next* and *previous*, which do not fit a map and would need their own chips).
+Nothing is queued here. (Done: the alerts that answer, the menu bar profile switch, the Displays page, the display map on Move to slot, Throw to screen and Push, and the welcome tour.)
 
 ## Notarization
 

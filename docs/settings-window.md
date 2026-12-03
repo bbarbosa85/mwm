@@ -42,9 +42,9 @@ A page that opens another (a shortcut or a slot being edited) hides the header a
 - **The settings of the action** (a second card), with inputs at the right of each row:
   - *Focus app*: an installed app from the list, or type any name or command.
   - *Move to slot*: a search box and a filter (All slots, Presets, Custom, and **Manage slots…**) over the slots, each with a picture, and **Display**: your connected screens drawn where they sit on your desk (click one), with **Current screen** and **Manage displays…** under the picture. A screen named but not connected shows as a chip.
-  - *Throw to screen*: **To screen**, then **Window size** as three cards: *Fill the screen* (`resize`), *Keep its size* (`noresize`) or *Custom size* (`resize:<width>;<height>`, with fields for the two expressions).
-  - *Push*: the direction, then **Style** as four cards: *Keep its size* (the default), *Centered*, *Full bar* and *Set thickness*, which adds the thickness with its unit (%, px or 1 of N). Then the screen, and the result as a small picture with what it writes.
-- **Screens.** Every screen list offers the screens you named on the Displays page and every connected display. A display with no name yet is marked *new*, and gets a name (the Displays page's suggestion) when the shortcut is saved. **Manage displays…** opens the Displays page (asking first if an existing shortcut has unsaved changes).
+  - *Throw to screen*: **To display** (the map, plus **Next screen** and **Previous screen**), then **Window size** as three cards: *Fill the screen* (`resize`), *Keep its size* (`noresize`) or *Custom size* (`resize:<width>;<height>`, with fields for the two expressions).
+  - *Push*: the direction, then **Style** as four cards: *Keep its size* (the default), *Centered*, *Full bar* and *Set thickness*, which adds the thickness with its unit (%, px or 1 of N). Then **Display** (the map, or Current screen), and the result as a small picture with what it writes.
+- **Screens.** Move to slot, Throw to screen and Push pick their display on a **map**: every screen you named or that is connected, drawn where it sits, one click to choose. A screen with no name yet is marked *new* and gets a name (the Displays page's suggestion) when the shortcut is saved. **Current screen** (move and push) and **Next screen** / **Previous screen** (throw) are chips under the picture, and a named screen that isn't connected shows as a chip. **Manage displays…** opens the Displays page (asking first if an existing shortcut has unsaved changes).
 
 ## Slots
 
