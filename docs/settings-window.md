@@ -54,7 +54,12 @@ The gallery shows presets and your slots as cards, with a search box. A slot ope
 
 ## Displays
 
-Detects the connected screens and names them (`built-in`, `Samsung Odyssey 5120x1440`, with `#2` for identical ones). The names are what shortcuts use for *On screen* and *To screen*.
+Your screens, one row for each connected screen, in the order they sit. Each row has the name shortcuts use (edit it in place), the screen and its size, how the name finds it (its model, a screen number, or any screen of a size) and what uses it. A screen with no name offers **Name it**, and **Detect Again** names every such screen at once.
+
+- **One name for a screen.** A screen has a single row. If a file also has another name for the same screen (one that finds it by its model, another by its number, say), the other name is shown under it with **Merge into “name”**, which points every shortcut and slot at the screen's own name and removes the extra one. Nothing is merged until you press it.
+- **Renaming** a screen changes the name in every shortcut, slot and alias that uses it, and says how many places it changed.
+- A connected screen can't be removed. A name found by a screen number has **Use model**, which finds the screen by its model instead, since a number changes when you plug or unplug a screen.
+- **Not connected** lists names with no screen on this Mac (from another computer, an import or an example) and how many shortcuts use each. Removing a name that something uses asks which screen they use instead: **Current screen** (the one you are on), which suits moves and pushes, or any other name (a throw needs one, since it has to go somewhere). **Remove unused** clears the names nothing uses.
 
 ## Options
 

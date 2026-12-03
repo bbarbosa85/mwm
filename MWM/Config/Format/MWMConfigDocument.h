@@ -46,6 +46,8 @@ typedef NS_ENUM(NSInteger, MWMBindingCategory) {
 };
 
 // A named value: a setting, or an alias in one of the alias sections.
+typedef struct { NSUInteger shortcuts, slots, others; } MWMNameUses;
+
 @interface MWMConfigEntry : NSObject
 @property (copy) NSString *name;
 // NSString or NSNumber. Booleans are NSNumbers backed by CFBoolean.
@@ -129,7 +131,15 @@ typedef NS_ENUM(NSInteger, MWMBindingCategory) {
 - (BOOL)writeToFile:(NSString *)path error:(NSError **)error;
 
 // Renames ${from} to ${to} wherever a shortcut or an entry uses it (a slot, a modifier group...).
-- (void)renameReferencesFrom:(NSString *)from to:(NSString *)to;
+// Changes `${from}` to `${to}` in every shortcut and entry, and returns how many shortcuts and entries it changed.
+- (NSUInteger)renameReferencesFrom:(NSString *)from to:(NSString *)to;
+// Makes the shortcuts and entries that name this screen use the screen you are on instead: a move or a push
+// loses its screen. YES when every use could be rewritten that way (a throw can't: it needs somewhere to go),
+// and then it is done; NO leaves everything as it was.
+- (BOOL)dropScreenReferencesTo:(NSString *)name;
+- (BOOL)canDropScreenReferencesTo:(NSString *)name;
+// Where a name is used: shortcuts, slots, and other entries (aliases, modifiers, monitors).
+- (MWMNameUses)usesOfName:(NSString *)name;
 
 // The same safe write (atomic, .bak, through symlinks) for arbitrary text.
 + (BOOL)writeString:(NSString *)contents toFile:(NSString *)path error:(NSError **)error;

@@ -326,6 +326,22 @@ static NSData *PixelsOf(NSBitmapImageRep *rep) {
   [[NSFileManager defaultManager] removeItemAtPath:home error:nil];
 }
 
+- (void)testTheDisplaysPageLooksTheSame {
+  [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in Retina Display" width:1512 height:982 builtIn:YES x:0 y:0],
+                                      [MWMDisplay displayNamed:@"Odyssey G93SC" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
+  [self addTeardownBlock:^{ [MWMDisplays setConnectedOverride:nil]; }];
+  NSString *config = @"version: 2\n"
+    "monitors:\n  laptop: {display: built-in}\n  second: \"0\"\n  old-desk: {display: Dell U2723QE 3840x2160}\n  spare: {display: Spare 800x600}\n"
+    "slots:\n  half: {x: 0%, y: 0%, width: 50%, height: 100%}\n"
+    "bindings:\n  - key: left\n    mods: [ctrl]\n    action: {type: move, slot: half, screen: laptop}\n"
+    "  - key: right\n    mods: [ctrl]\n    action: {type: throw, screen: old-desk}\n";
+  for (NSNumber *dark in @[@NO, @YES]) {
+    ConfigurationDisplaysView *displays = [[ConfigurationDisplaysView alloc] initWithFrame:NSMakeRect(0, 0, 1000, 640)];
+    displays.document = [MWMConfigDocument documentFromString:config error:nil];
+    [self checkView:displays size:NSMakeSize(1000, 640) name:@"displays-page" dark:[dark boolValue]];
+  }
+}
+
 - (void)testTheProfilesPageLooksTheSame {
   NSString *home = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSUUID UUID] UUIDString]];
   [[NSFileManager defaultManager] createDirectoryAtPath:home withIntermediateDirectories:YES attributes:nil error:nil];

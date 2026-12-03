@@ -2,31 +2,20 @@
 
 What is planned but not built yet. Move an item out when it ships.
 
-## Next: three fixes, one commit each
+## Next: two fixes, one commit each
 
-Done in this order, because the first feeds the second. (The alerts fix and the menu bar profile switch are done.)
+(Done: the alerts that answer, the menu bar profile switch, and the Displays page.)
 
-### 1. The Displays page (rework)
-
-**Problems.** Some rows show a role (a model, size and `#n`) and others a bare reference (a number, a size). Renaming a display leaves every shortcut that uses the old name pointing at nothing. A profile can hold displays left by other files (an imported Slate setup, an example) that don't exist on this Mac.
-
-**Plan.**
-- One list, one meaning. Connected displays first, each with its name (or **Name it**). Names whose display isn't connected go under **Not connected**, with how many shortcuts use them. Old references (numbers, sizes) are offered as **Convert to a display** instead of living in a second table.
-- Renaming changes every place the name is used (shortcuts' screens, `${name}` in aliases, slots and custom actions), and says how many it changed.
-- Removing a name that is in use asks first and says where it is used.
-- The validator already warns about unknown names; show those on this page too.
-- Tests: rename across bindings, aliases and slots; remove in use; convert a number; a profile with leftover displays.
-
-### 2. A display picker for shortcuts (change)
+### 1. A display picker for shortcuts (change)
 
 **Problem.** The screen choice on Move to slot is a plain drop-down labeled "On screen".
 
 **Plan.**
 - The label becomes **Display**, and the choice is a row of small cards, one for each connected or named display (a monitor icon with its name and size), plus **Current** (the screen you are on). The same picker serves Throw to screen and Push.
 - Sketch a few alternatives first (cards, a mini map of the arrangement, icons in a segmented control), then build the one chosen.
-- Builds on 1: it lists the same names, and a display with no name still gets one when the shortcut is saved.
+- Builds on the reworked Displays page: it lists the same names, and a display with no name still gets one when the shortcut is saved.
 
-### 3. A welcome on first launch (new)
+### 2. A welcome on first launch (new)
 
 **Problem.** After installing, nothing says MWM is running: it lives in the menu bar and opens no window.
 

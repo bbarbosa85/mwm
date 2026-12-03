@@ -21,7 +21,7 @@
 
 #import <Cocoa/Cocoa.h>
 
-@class ConfigurationDisplaysView, MWMConfigDocument;
+@class ConfigurationDisplaysView, MWMConfigDocument, MWMAlert;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -34,6 +34,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (weak, nullable) id<ConfigurationDisplaysViewDelegate> delegate;
 @property (strong, nonatomic, nullable) MWMConfigDocument *document;
+
+// Tests answer the alert that asks before removing a name that is in use.
+@property (copy, nullable) NSModalResponse (^alertRunner)(MWMAlert *alert);
 
 // Looks at the connected screens again and adds any the config doesn't name yet.
 - (void)detectAgain;

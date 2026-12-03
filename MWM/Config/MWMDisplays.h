@@ -35,6 +35,14 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)sizeText;                // "2560x1440"
 @end
 
+// How a name in `monitors` finds its screen.
+typedef NS_ENUM(NSInteger, MWMDisplayReferenceKind) {
+  MWMDisplayReferenceRole,     // "display: Samsung Odyssey 2560x1440 #2": by model, and size
+  MWMDisplayReferenceNumber,   // "1": the Nth screen
+  MWMDisplayReferenceSize,     // "5120x1440": any screen of that size
+  MWMDisplayReferenceOther,    // "next", "ordered:1", anything else
+};
+
 @interface MWMDisplays : NSObject
 
 // The connected displays, left to right (then top to bottom).
@@ -59,6 +67,10 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)suggestedNameForDisplay:(MWMDisplay *)display in:(NSArray<MWMDisplay *> *)displays;
 // How many displays share this one's model and size.
 + (NSUInteger)identicalCountForDisplay:(MWMDisplay *)display in:(NSArray<MWMDisplay *> *)displays;
+
+// The connected display a `monitors` value points at, or nil when none does (it isn't connected, or the reference
+// isn't one that names a particular screen). kind says which sort of reference it is either way.
++ (nullable MWMDisplay *)displayForReference:(NSString *)value leftToRight:(BOOL)leftToRight in:(NSArray<MWMDisplay *> *)displays kind:(nullable MWMDisplayReferenceKind *)kind;
 
 // The display an old numeric screen reference ("0", "1") points at.
 + (nullable MWMDisplay *)displayForNumber:(NSInteger)number leftToRight:(BOOL)leftToRight in:(NSArray<MWMDisplay *> *)displays;
