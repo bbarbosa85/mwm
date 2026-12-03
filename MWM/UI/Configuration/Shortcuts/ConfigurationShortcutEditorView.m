@@ -591,7 +591,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
   ConfigurationScreenMap *map = [ConfigurationScreenMap mapWithScreens:[self screenMapItemsWrapped:wrapped] selected:selected ?: @""];
   if (throwing) {
     map.showsCurrent = NO;
-    map.extras = @[@{@"value": @"next", @"title": @"Next screen", @"symbol": @"arrow.right"}, @{@"value": @"previous", @"title": @"Previous screen", @"symbol": @"arrow.left"}];
+    map.extras = @[@{@"value": @"next", @"title": @"Next screen", @"subtitle": @"the one after this", @"symbol": @"arrow.right"}, @{@"value": @"previous", @"title": @"Previous screen", @"subtitle": @"the one before this", @"symbol": @"arrow.left"}];
   }
   __weak ConfigurationShortcutEditorView *weakSelf = self;
   map.onChoose = onChoose;

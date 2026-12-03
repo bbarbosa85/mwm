@@ -4,7 +4,7 @@ What is planned but not built yet. Move an item out when it ships.
 
 ## Next
 
-Nothing is queued here. (Done: the alerts that answer, the menu bar profile switch, the Displays page, the display map on Move to slot, Throw to screen and Push, and the welcome tour.)
+Nothing is queued here. (Done: the alerts that answer, the menu bar profile switch, the Displays page, the display cards on Move to slot, Throw to screen and Push, and the welcome tour.)
 
 ## Notarization
 
