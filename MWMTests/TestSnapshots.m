@@ -196,6 +196,20 @@ static NSData *PixelsOf(NSBitmapImageRep *rep) {
 }
 
 
+- (void)testTheFocusAppEditorLooksTheSame {
+  for (NSNumber *dark in @[@NO, @YES]) {
+    MWMConfigDocument *doc = [MWMConfigDocument documentFromString:kConfig error:nil];
+    ConfigurationShortcutEditorView *focus = [[ConfigurationShortcutEditorView alloc] initWithFrame:NSMakeRect(0, 0, 1000, 640)];
+    focus.document = doc;
+    [focus editBindingAtIndex:0];
+    [focus selectKind:MWMActionKindFocusApp];
+    focus.draftAction.a = @"Safari";
+    focus.appQuery = @"s";
+    [focus performSelector:NSSelectorFromString(@"refresh")];
+    [self checkView:focus size:NSMakeSize(1000, 640) name:@"shortcut-editor-focus" dark:[dark boolValue]];
+  }
+}
+
 - (void)testThePushAndAdvancedActionEditorsLookTheSame {
   for (NSNumber *dark in @[@NO, @YES]) {
     MWMConfigDocument *doc = [MWMConfigDocument documentFromString:kConfig error:nil];

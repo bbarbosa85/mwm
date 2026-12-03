@@ -647,6 +647,8 @@ static NSString *const kConfig =
   [(NSButton *)[self viewIn:list identifier:@"app-Calculator"] performClick:nil];
   [self settle];
   XCTAssertEqualObjects(editor.draftAction.a, @"Calculator");
+  ConfigurationAppList *again = (ConfigurationAppList *)[self viewIn:editor identifier:@"app-list"];
+  XCTAssertEqualObjects(again.query, @"calc", @"the filter stays after choosing");
 }
 
 - (void)testFocusAppCustomNameTurnsTheLastRowIntoAField {
@@ -662,10 +664,15 @@ static NSString *const kConfig =
   XCTAssertTrue(list.customMode);
   NSTextField *field = (NSTextField *)[self viewIn:list identifier:@"app-custom-field"];
   XCTAssertNotNil(field);
-  XCTAssertTrue([self viewIn:list identifier:@"app-search"].hidden, @"the filter hides");
+  XCTAssertFalse([self viewIn:list identifier:@"app-search"].hidden, @"the filter stays");
   [field setStringValue:@"My App"];
   [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:field];
   XCTAssertEqualObjects(editor.draftAction.a, @"My App");
+  [(NSButton *)[self viewIn:list identifier:@"app-custom-clear"] performClick:nil];
+  XCTAssertEqualObjects(editor.draftAction.a, @"", @"the clear button resets the name");
+  XCTAssertTrue(list.customMode);
+  [field setStringValue:@"My App"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:field];
   XCTAssertNotNil([self viewIn:list identifier:@"app-custom-field"], @"typing keeps the field");
   [(NSButton *)[self viewIn:list identifier:@"app-Safari"] performClick:nil];
   XCTAssertFalse(list.customMode, @"an app goes back to the list");

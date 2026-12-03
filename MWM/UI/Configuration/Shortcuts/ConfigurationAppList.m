@@ -79,12 +79,14 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
 @property (strong) AppRow *customRow;
 @property (strong) NSTextField *customField;
 @property (strong) NSTextField *note;
-@property (copy) NSString *query;
+@property (strong) NSButton *clearButton;
 @property (assign) NSUInteger visibleCount;
 @property (assign, readwrite) BOOL customMode;
 @end
 
 @implementation ConfigurationAppList
+@synthesize query = _query;
+- (void)setQuery:(NSString *)query { _query = [query copy] ?: @""; [self.search setStringValue:_query]; [self rebuild]; }
 
 + (NSArray<NSDictionary *> *)installedApplications {
   NSMutableDictionary<NSString *, NSString *> *found = [NSMutableDictionary dictionary];
@@ -127,6 +129,8 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
     [self addSubview:_card];
     _scroll = [[NSScrollView alloc] initWithFrame:NSZeroRect];
     [_scroll setHasVerticalScroller:YES];
+    [_scroll setScrollerStyle:NSScrollerStyleOverlay];
+    [_scroll setAutohidesScrollers:YES];
     [_scroll setDrawsBackground:NO];
     [_scroll setBorderType:NSNoBorder];
     _document = [[AppFlippedView alloc] init];
@@ -172,7 +176,7 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
 
 - (NSSize)intrinsicContentSize {
   CGFloat list = MIN(MAX(self.visibleCount, 1), kVisibleRows) * kRowHeight;
-  CGFloat top = self.customMode ? 0 : kSearchHeight + kGap;
+  CGFloat top = kSearchHeight + kGap;
   return NSMakeSize(NSViewNoIntrinsicMetric, top + list + kRowHeight + (self.customMode ? kGap + kNoteHeight : 0));
 }
 
@@ -221,17 +225,24 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
   self.customRow = custom;
   if (self.customMode) {
     NSTextField *field = [NSTextField textFieldWithString:self.selected ?: @""];
-    [field setFont:[NSFont monospacedSystemFontOfSize:13 weight:NSFontWeightRegular]];
+    [field setFont:[MWMTheme fontBody]];
     [field setPlaceholderString:@"Application name or command"];
     [field setIdentifier:@"app-custom-field"];
     [field setDelegate:self];
     [field setBezeled:NO]; [field setDrawsBackground:NO]; [field setFocusRingType:NSFocusRingTypeNone];
     [custom addSubview:field];
     self.customField = field;
+    NSButton *clear = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:@"xmark.circle.fill" accessibilityDescription:@"Clear the name"] target:self action:@selector(clearCustom:)];
+    [clear setBordered:NO]; [clear setImagePosition:NSImageOnly];
+    [clear setContentTintColor:[MWMTheme textTertiary]];
+    [clear setIdentifier:@"app-custom-clear"];
+    [clear setToolTip:@"Clear the name"];
+    [clear setHidden:[self.selected length] == 0];
+    [custom addSubview:clear];
+    self.clearButton = clear;
   } else {
     self.customField = nil;
   }
-  [self.search setHidden:self.customMode];
   [self.note setHidden:!self.customMode];
   [self.card.layer setBorderColor:[[MWMTheme stroke] CGColor]];
   [self.card.layer setBackgroundColor:[[MWMTheme surface] CGColor]];
@@ -244,7 +255,7 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
 - (void)layout {
   [super layout];
   CGFloat width = NSWidth(self.bounds);
-  CGFloat top = self.customMode ? 0 : kSearchHeight + kGap;
+  CGFloat top = kSearchHeight + kGap;
   [self.search setFrame:NSMakeRect(0, 0, width, kSearchHeight)];
   CGFloat list = MIN(MAX(self.visibleCount, 1), kVisibleRows) * kRowHeight;
   [self.card setFrame:NSMakeRect(0, top, width, list + kRowHeight)];
@@ -253,7 +264,8 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
   CGFloat y = 0;
   for (AppRow *row in self.rows) { [row setFrame:NSMakeRect(0, y, width, kRowHeight)]; y += kRowHeight; }
   [self.customRow setFrame:NSMakeRect(0, list, width, kRowHeight)];
-  if (self.customField != nil) [self.customField setFrame:NSMakeRect(78, (kRowHeight - 22) / 2, width - 78 - 14, 22)];
+  if (self.customField != nil) [self.customField setFrame:NSMakeRect(78, (kRowHeight - 22) / 2, width - 78 - 40, 22)];
+  [self.clearButton setFrame:NSMakeRect(width - 14 - 18, (kRowHeight - 18) / 2, 18, 18)];
   [self.note setFrame:NSMakeRect(0, top + list + kRowHeight + kGap, width, kNoteHeight)];
 }
 
@@ -261,8 +273,6 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
 
 - (void)appClicked:(AppRow *)row {
   _customMode = NO;
-  self.query = @"";
-  [self.search setStringValue:@""];
   [self choose:row.name];
 }
 
@@ -278,7 +288,6 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
   NSString *start = nothing ? self.query : @"";
   _customMode = YES;
   _selected = start;
-  self.query = @""; [self.search setStringValue:@""];
   [self rebuild];
   [self.window makeFirstResponder:self.customField];
   if (self.onType) self.onType(start);
@@ -290,15 +299,24 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
     [self rebuild];
   } else if (note.object == self.customField) {
     _selected = [[self.customField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    [self.clearButton setHidden:[_selected length] == 0];
     if (self.onType) self.onType(_selected);
   }
+}
+
+- (void)clearCustom:(id)sender {
+  [self.customField setStringValue:@""];
+  _selected = @"";
+  [self.clearButton setHidden:YES];
+  [self.window makeFirstResponder:self.customField];
+  if (self.onType) self.onType(@"");
 }
 
 // Return in the search box picks the first match, or offers what was typed as a custom name.
 - (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)selector {
   if (control == self.search && selector == @selector(insertNewline:)) {
     NSArray *matches = [self matches];
-    if ([matches count] > 0) { [self choose:matches[0][@"name"]]; _customMode = NO; self.query = @""; [self.search setStringValue:@""]; [self rebuild]; }
+    if ([matches count] > 0) { _customMode = NO; [self choose:matches[0][@"name"]]; }
     else if ([self.query length] > 0) [self customClicked:nil];
     return YES;
   }

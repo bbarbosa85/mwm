@@ -18,6 +18,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Each item: @"name" (without .app) and @"path". The installed apps by default; a test can set its own.
 @property (copy) NSArray<NSDictionary *> *apps;
 @property (copy) NSString *selected;            // the app name (or custom name) the shortcut uses
+// What is typed in the search box; kept by the editor so a rebuild doesn't lose it.
+@property (copy) NSString *query;
 @property (assign, readonly) BOOL customMode;   // the last row is open as a text field
 // An app was clicked (or Return picked one): the list is rebuilt around it.
 @property (copy, nullable) void (^onChoose)(NSString *name);

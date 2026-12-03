@@ -331,6 +331,7 @@ static NSString *SymbolForKind(MWMActionKind kind) {
 
 - (void)selectKind:(MWMActionKind)kind {
   if (kind == self.draftAction.kind) return;
+  self.appQuery = @"";
   NSString *before = [self.draftAction string];
   MWMAction *next = [MWMAction actionOfKind:kind];
   if (kind == MWMActionKindCustom) next.a = before;
@@ -744,9 +745,12 @@ static NSString *SymbolForKind(MWMActionKind kind) {
 - (ConfigurationAppList *)applicationList:(NSString *)value {
   __weak ConfigurationShortcutEditorView *weakSelf = self;
   ConfigurationAppList *list = [ConfigurationAppList listSelecting:value ?: @""];
+  list.query = self.appQuery ?: @"";
+  __weak ConfigurationAppList *weakList = list;
   list.onChoose = ^(NSString *name) {
     ConfigurationShortcutEditorView *strongSelf = weakSelf;
     if (strongSelf == nil || [name isEqualToString:strongSelf.draftAction.a ?: @""]) return;
+    strongSelf.appQuery = weakList.query;
     strongSelf.draftAction.a = name;
     dispatch_async(dispatch_get_main_queue(), ^{ [strongSelf refresh]; });
   };
