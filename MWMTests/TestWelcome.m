@@ -40,6 +40,7 @@
     XCTAssertNotNil([self viewIn:view identifier:identifier]);
   }
   XCTAssertNil([self viewIn:view identifier:@"welcome-step-4"]);
+  XCTAssertNotNil([(NSImageView *)[self viewIn:view identifier:@"welcome-logo"] image], @"the MWM logo is on the first screen");
   NSButton *next = (NSButton *)[self viewIn:view identifier:@"welcome-next"];
   XCTAssertEqualObjects([next title], @"Next");
   XCTAssertTrue([(NSButton *)[self viewIn:view identifier:@"welcome-back"] isHidden], @"nothing to go back to");

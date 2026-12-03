@@ -241,7 +241,11 @@ static void FillRounded(NSRect rect, CGFloat radius, NSColor *fill, NSColor *str
   [self.rail setTranslatesAutoresizingMaskIntoConstraints:NO];
   NSTextField *heading = [MWMComponents labelWithText:@"Welcome to MWM" font:[MWMTheme fontHeading] color:[MWMTheme textPrimary]];
   [heading setTranslatesAutoresizingMaskIntoConstraints:NO];
-  [side addSubview:heading]; [side addSubview:self.rail];
+  NSImageView *logo = [NSImageView imageViewWithImage:[[NSBundle mainBundle] imageForResource:@"icon"] ?: [NSApp applicationIconImage]];
+  [logo setTranslatesAutoresizingMaskIntoConstraints:NO];
+  [logo setIdentifier:@"welcome-logo"];
+  [logo setAccessibilityLabel:@"MWM"];
+  [side addSubview:logo]; [side addSubview:heading]; [side addSubview:self.rail];
 
   self.picture = [[MWMWelcomePicture alloc] initWithFrame:NSZeroRect];
   [self.picture setTranslatesAutoresizingMaskIntoConstraints:NO];
@@ -277,7 +281,8 @@ static void FillRounded(NSRect rect, CGFloat radius, NSColor *fill, NSColor *str
     [side.leadingAnchor constraintEqualToAnchor:self.leadingAnchor], [side.topAnchor constraintEqualToAnchor:self.topAnchor],
     [side.bottomAnchor constraintEqualToAnchor:line.topAnchor], [side.widthAnchor constraintEqualToConstant:kRailWidth],
     [vline.leadingAnchor constraintEqualToAnchor:side.trailingAnchor], [vline.topAnchor constraintEqualToAnchor:self.topAnchor], [vline.bottomAnchor constraintEqualToAnchor:line.topAnchor], [vline.widthAnchor constraintEqualToConstant:1],
-    [heading.leadingAnchor constraintEqualToAnchor:side.leadingAnchor constant:20], [heading.topAnchor constraintEqualToAnchor:side.topAnchor constant:24],
+    [logo.leadingAnchor constraintEqualToAnchor:side.leadingAnchor constant:20], [logo.topAnchor constraintEqualToAnchor:side.topAnchor constant:22], [logo.widthAnchor constraintEqualToConstant:56], [logo.heightAnchor constraintEqualToConstant:56],
+    [heading.leadingAnchor constraintEqualToAnchor:side.leadingAnchor constant:20], [heading.topAnchor constraintEqualToAnchor:logo.bottomAnchor constant:10],
     [self.rail.leadingAnchor constraintEqualToAnchor:side.leadingAnchor constant:10], [self.rail.trailingAnchor constraintEqualToAnchor:side.trailingAnchor constant:-10],
     [self.rail.topAnchor constraintEqualToAnchor:heading.bottomAnchor constant:18],
     [right.leadingAnchor constraintEqualToAnchor:side.trailingAnchor constant:24], [right.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-24], [right.topAnchor constraintEqualToAnchor:self.topAnchor constant:24],
