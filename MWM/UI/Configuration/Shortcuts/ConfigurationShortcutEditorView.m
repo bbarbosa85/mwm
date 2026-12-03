@@ -31,6 +31,7 @@
 #import "MWMPushOptions.h"
 #import "ConfigurationPushRows.h"
 #import "ConfigurationScreenList.h"
+#import "ConfigurationAppList.h"
 #import "ConfigurationFormulaHelp.h"
 
 // The four things most shortcuts do get a card of their own; the rest are under "More actions".
@@ -80,16 +81,6 @@ static NSString *SymbolForKind(MWMActionKind kind) {
     case MWMActionKindRelaunch: return @"arrow.clockwise";
     case MWMActionKindCustom: return @"chevron.left.forwardslash.chevron.right";
   }
-}
-
-static NSArray<NSString *> *InstalledApplicationNames(void) {
-  NSMutableSet *names = [NSMutableSet set];
-  for (NSString *folder in @[@"/Applications", @"/System/Applications", @"/Applications/Utilities", [@"~/Applications" stringByExpandingTildeInPath]]) {
-    for (NSString *file in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:folder error:nil]) {
-      if ([file hasSuffix:@".app"]) [names addObject:[file stringByDeletingPathExtension]];
-    }
-  }
-  return [[names allObjects] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
 }
 
 @interface ConfigurationShortcutEditorView () <NSSearchFieldDelegate, NSTextFieldDelegate, ConfigurationKeyboardMapViewDelegate>
@@ -457,7 +448,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
     [content.topAnchor constraintEqualToAnchor:row.topAnchor constant:10], [content.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-10],
   ]];
   // The inputs sit at the right of the row; a list takes all the room the label leaves.
-  if ([identifier isEqualToString:@"row-slot"] || [identifier isEqualToString:@"row-screen"] || [identifier isEqualToString:@"row-throw"]) {
+  if ([identifier isEqualToString:@"row-app"] || [identifier isEqualToString:@"row-slot"] || [identifier isEqualToString:@"row-screen"] || [identifier isEqualToString:@"row-throw"]) {
     [[content.leadingAnchor constraintEqualToAnchor:name.trailingAnchor constant:8] setActive:YES];
     [[[views firstObject].widthAnchor constraintEqualToAnchor:content.widthAnchor] setActive:YES];
   }
@@ -654,7 +645,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
       break;
     }
     case MWMActionKindFocusApp: {
-      [self addRowWithLabel:@"Application" content:@[[self applicationCombo:m.a]] identifier:@"row-app"];
+      [self addRowWithLabel:@"Application" content:@[[self applicationList:m.a]] identifier:@"row-app"];
       break;
     }
     case MWMActionKindFocusDirection:
@@ -750,21 +741,22 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
 }
 
 // An application: pick an installed one, or type a name (an app that isn't installed yet, or any other command).
-- (NSComboBox *)applicationCombo:(NSString *)value {
-  NSComboBox *combo = [[NSComboBox alloc] initWithFrame:NSZeroRect];
-  [combo setFont:[MWMTheme fontBody]];
-  [combo addItemsWithObjectValues:InstalledApplicationNames()];
-  [combo setNumberOfVisibleItems:12];
-  [combo setStringValue:value ?: @""];
-  [combo setPlaceholderString:@"Choose or type an application"];
-  [combo setTarget:self];
-  [combo setAction:@selector(firstChanged:)];
-  [combo setDelegate:self];
-  [combo setIdentifier:@"field-a"];
-  [combo setCompletes:YES];
-  [[combo cell] setSendsActionOnEndEditing:YES];
-  [[combo.widthAnchor constraintEqualToConstant:260] setActive:YES];
-  return combo;
+- (ConfigurationAppList *)applicationList:(NSString *)value {
+  __weak ConfigurationShortcutEditorView *weakSelf = self;
+  ConfigurationAppList *list = [ConfigurationAppList listSelecting:value ?: @""];
+  list.onChoose = ^(NSString *name) {
+    ConfigurationShortcutEditorView *strongSelf = weakSelf;
+    if (strongSelf == nil || [name isEqualToString:strongSelf.draftAction.a ?: @""]) return;
+    strongSelf.draftAction.a = name;
+    dispatch_async(dispatch_get_main_queue(), ^{ [strongSelf refresh]; });
+  };
+  list.onType = ^(NSString *name) {   // no rebuild: the field keeps focus
+    ConfigurationShortcutEditorView *strongSelf = weakSelf;
+    if (strongSelf == nil) return;
+    strongSelf.draftAction.a = name;
+    [strongSelf.saveBar setDirty:[strongSelf hasUnsavedChanges] canSave:[strongSelf problem] == nil && !strongSelf.recording];
+  };
+  return list;
 }
 
 // A snapshot's name: type a new one, or pick one that's saved.

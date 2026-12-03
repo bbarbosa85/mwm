@@ -21,6 +21,7 @@
 #import "ConfigurationKeyboardMapView.h"
 #import "ConfigurationMacKeyboard.h"
 #import "ConfigurationShortcutEditorView.h"
+#import "ConfigurationAppList.h"
 #import "MWMConfigDocument.h"
 #import "MWMDisplays.h"
 #import "MWMShortcutIndex.h"
@@ -623,6 +624,75 @@ static NSString *const kConfig =
   editor.draftAction.a = @"work";
   [editor save];
   XCTAssertEqualObjects([[doc.bindings lastObject] action], @"activate-snapshot work");
+}
+
+- (void)testFocusAppPicksFromAListWithIconsAndAFilter {
+  MWMConfigDocument *doc;
+  ConfigurationShortcutEditorView *editor = [self editorWith:&doc];
+  [editor startNewWithGroup:nil keyName:nil];
+  [editor selectKind:MWMActionKindFocusApp];
+  [self settle];
+  ConfigurationAppList *list = (ConfigurationAppList *)[self viewIn:editor identifier:@"app-list"];
+  XCTAssertNotNil(list, @"a list instead of a combo box");
+  list.apps = @[@{@"name": @"Calculator", @"path": @"/System/Applications/Calculator.app"}, @{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  XCTAssertNotNil([self viewIn:list identifier:@"app-search"]);
+  XCTAssertNotNil([self viewIn:list identifier:@"app-custom"], @"the last row is the custom name");
+  XCTAssertNotNil([self viewIn:list identifier:@"app-Safari"]);
+  NSSearchField *search = (NSSearchField *)[self viewIn:list identifier:@"app-search"];
+  [search setStringValue:@"calc"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:search];
+  XCTAssertNil([self viewIn:list identifier:@"app-Safari"], @"the filter narrows the list");
+  XCTAssertNotNil([self viewIn:list identifier:@"app-Calculator"]);
+  XCTAssertNotNil([self viewIn:list identifier:@"app-custom"], @"the custom row stays");
+  [(NSButton *)[self viewIn:list identifier:@"app-Calculator"] performClick:nil];
+  [self settle];
+  XCTAssertEqualObjects(editor.draftAction.a, @"Calculator");
+}
+
+- (void)testFocusAppCustomNameTurnsTheLastRowIntoAField {
+  MWMConfigDocument *doc;
+  ConfigurationShortcutEditorView *editor = [self editorWith:&doc];
+  [editor startNewWithGroup:nil keyName:nil];
+  [editor selectKind:MWMActionKindFocusApp];
+  [self settle];
+  ConfigurationAppList *list = (ConfigurationAppList *)[self viewIn:editor identifier:@"app-list"];
+  list.apps = @[@{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  XCTAssertFalse(list.customMode);
+  [(NSButton *)[self viewIn:list identifier:@"app-custom"] performClick:nil];
+  XCTAssertTrue(list.customMode);
+  NSTextField *field = (NSTextField *)[self viewIn:list identifier:@"app-custom-field"];
+  XCTAssertNotNil(field);
+  XCTAssertTrue([self viewIn:list identifier:@"app-search"].hidden, @"the filter hides");
+  [field setStringValue:@"My App"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:field];
+  XCTAssertEqualObjects(editor.draftAction.a, @"My App");
+  XCTAssertNotNil([self viewIn:list identifier:@"app-custom-field"], @"typing keeps the field");
+  [(NSButton *)[self viewIn:list identifier:@"app-Safari"] performClick:nil];
+  XCTAssertFalse(list.customMode, @"an app goes back to the list");
+  [self settle];
+  XCTAssertEqualObjects(editor.draftAction.a, @"Safari");
+}
+
+- (void)testAnUnknownSavedAppOpensOnTheCustomRow {
+  ConfigurationAppList *list = [ConfigurationAppList listSelecting:@""];
+  list.apps = @[@{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  [list setSelected:@"Some Tool"];
+  XCTAssertTrue(list.customMode);
+  NSTextField *field = (NSTextField *)[self viewIn:list identifier:@"app-custom-field"];
+  XCTAssertEqualObjects([field stringValue], @"Some Tool");
+  [list setSelected:@"Safari"];
+  XCTAssertFalse(list.customMode);
+}
+
+- (void)testFilterWithNoMatchOffersTheTextAsACustomName {
+  ConfigurationAppList *list = [ConfigurationAppList listSelecting:@""];
+  list.apps = @[@{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  NSSearchField *search = (NSSearchField *)[self viewIn:list identifier:@"app-search"];
+  [search setStringValue:@"zzz"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:search];
+  [(NSButton *)[self viewIn:list identifier:@"app-custom"] performClick:nil];
+  XCTAssertTrue(list.customMode);
+  XCTAssertEqualObjects(list.selected, @"zzz");
 }
 
 @end
