@@ -39,6 +39,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Opens Settings on this profile, not applied: MWM switches to it when Apply and Restart is pressed.
 // (It alerts instead when the open file has errors.)
 - (void)showSettingsOnProfileNamed:(NSString *)name;
+// The running profile is about to change from outside the window (the menu bar): forget a pending choice and close the window without asking.
+- (void)closeBeforeRestart;
 // Shows the open configuration again from disk (a sync may have changed it).
 - (void)reloadAfterSync;
 // The Keyboard page as a list, or with the editor open for a new shortcut.

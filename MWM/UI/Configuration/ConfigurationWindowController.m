@@ -373,6 +373,14 @@ static const CGFloat kWindowWidth = 1080;
   [self selectProfileNamed:name];
 }
 
+- (void)closeBeforeRestart {
+  self.editingProfile = nil;
+  if (self.isWindowLoaded) {
+    [self refreshProfileBar];
+    [[self window] close];   // close, not performClose: nothing to ask about
+  }
+}
+
 // A profile was renamed: follow it if it's the one open.
 - (void)formView:(ConfigurationFormView *)formView didRenameProfileNamed:(NSString *)name to:(NSString *)newName {
   if (self.editingProfile != nil && [self.editingProfile caseInsensitiveCompare:name] == NSOrderedSame) self.editingProfile = newName;

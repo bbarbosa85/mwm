@@ -17,7 +17,7 @@ Modifiers, Bindings, Displays, Slots and the pages under Options are saved in th
 
 From left to right:
 
-- **The profile button.** It names the profile being edited. Its menu lists every profile (a check on the one being edited, "running" on the one MWM is using) and **Manage profiles…**. When the profile being edited is not the running one, a **not applied** chip says so: MWM switches to it only when you press **Apply and Restart**. Closing the window with an unapplied choice asks first.
+- **The profile button.** It names the profile being edited. Its menu lists every profile (a check on the one being edited, "running" on the one MWM is using) and **Manage profiles…**. When the profile being edited is not the running one, a **not applied** chip says so: MWM switches to it only when you press **Apply and Restart**. Closing the window with an unapplied choice asks first. (Choosing a profile from the menu bar's **Profiles** list is different: it asks, then switches and restarts right away.)
 - **The saved state.** *Saved* when the file matches the form. Hover it to see the file.
 - **Whether it is valid**, in the middle: errors and warnings, each one clickable to go to the entry it is about.
 - **Apply and Restart**, **Save** (⌘S) and **Close** (⌘W). Changes are written as soon as they are valid, so Save only matters for a change that had errors; Apply and Restart saves, makes the chosen profile the running one and restarts MWM.

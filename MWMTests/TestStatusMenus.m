@@ -18,6 +18,7 @@
 
 #import <XCTest/XCTest.h>
 #import "MWMStatusMenus.h"
+#import "MWMAlert.h"
 #import "MWMProfiles.h"
 #import "MWMSnapshots.h"
 #import "Snapshot.h"
@@ -87,6 +88,81 @@
   NSMenu *menu = [[MWMStatusMenus shared] pagesMenu];
   XCTAssertEqualObjects([self titles:menu], (@[@"Modifiers", @"Bindings", @"-", @"Displays", @"Slots", @"-", @"General", @"Advanced", @"Other Aliases", @"-", @"Snapshots", @"Profiles", @"Backup"]));
   XCTAssertEqualObjects([self titles:[[MWMStatusMenus shared] keyboardMenu]], (@[@"Modifiers", @"-", @"Bindings Map", @"Bindings List", @"-", @"New Shortcut…"]));
+}
+
+#pragma mark - Switching profiles from the menu
+
+static NSString *const kGood = @"version: 2\nbindings:\n  - key: r\n    action: relaunch\n";
+
+// A temporary home with two profiles, "default" running; the menu's alerts and restart replaced.
+- (NSString *)homeWithProfiles:(NSDictionary<NSString *, NSString *> *)profiles {
+  NSString *home = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSUUID UUID] UUIDString]];
+  [[NSFileManager defaultManager] createDirectoryAtPath:home withIntermediateDirectories:YES attributes:nil error:nil];
+  [MWMProfiles setHomeDirectory:home];
+  [MWMProfiles createNamed:@"default" text:kGood error:nil];
+  for (NSString *name in profiles) [MWMProfiles createNamed:name text:profiles[name] error:nil];
+  [self addTeardownBlock:^{
+    [MWMProfiles setHomeDirectory:nil];
+    [[NSFileManager defaultManager] removeItemAtPath:home error:nil];
+    [MWMStatusMenus shared].alertRunner = nil;
+    [MWMStatusMenus shared].relaunchHandler = nil;
+  }];
+  return home;
+}
+
+- (NSMenuItem *)itemForProfile:(NSString *)name {
+  NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:name action:nil keyEquivalent:@""];
+  [item setRepresentedObject:name];
+  return item;
+}
+
+- (void)testChoosingAProfileAsksThenMakesItRunningAndRestarts {
+  [self homeWithProfiles:@{@"desk": kGood}];
+  MWMStatusMenus *menus = [MWMStatusMenus shared];
+  __block NSString *asked = nil;
+  __block NSArray *buttons = nil;
+  __block NSUInteger relaunches = 0;
+  menus.alertRunner = ^NSModalResponse(MWMAlert *alert) { asked = alert.messageText; buttons = [[alert valueForKey:@"buttons"] valueForKey:@"title"]; return NSAlertFirstButtonReturn; };
+  menus.relaunchHandler = ^{ relaunches++; };
+  [menus profileChosen:[self itemForProfile:@"desk"]];
+  XCTAssertEqualObjects(asked, @"Switch to “desk”?");
+  XCTAssertEqualObjects(buttons, (@[@"Switch and Restart", @"Cancel"]));
+  XCTAssertEqualObjects([MWMProfiles activeName], @"desk", @"applied right away");
+  XCTAssertEqual(relaunches, 1u, @"and MWM restarts");
+}
+
+- (void)testCancellingTheQuestionChangesNothing {
+  [self homeWithProfiles:@{@"desk": kGood}];
+  MWMStatusMenus *menus = [MWMStatusMenus shared];
+  __block NSUInteger relaunches = 0;
+  menus.alertRunner = ^NSModalResponse(MWMAlert *alert) { return NSAlertSecondButtonReturn; };
+  menus.relaunchHandler = ^{ relaunches++; };
+  [menus profileChosen:[self itemForProfile:@"desk"]];
+  XCTAssertEqualObjects([MWMProfiles activeName], @"default");
+  XCTAssertEqual(relaunches, 0u);
+}
+
+- (void)testChoosingTheRunningProfileDoesNotAsk {
+  [self homeWithProfiles:@{@"desk": kGood}];
+  MWMStatusMenus *menus = [MWMStatusMenus shared];
+  __block BOOL asked = NO;
+  menus.alertRunner = ^NSModalResponse(MWMAlert *alert) { asked = YES; return NSAlertSecondButtonReturn; };
+  [menus profileChosen:[self itemForProfile:@"default"]];
+  XCTAssertFalse(asked);
+}
+
+- (void)testAProfileWithErrorsIsNotSwitchedToAndTheAlertSaysWhy {
+  [self homeWithProfiles:@{@"broken": @"version: 2\nbindings:\n  - key: r\n    action: ${missing}\n"}];
+  MWMStatusMenus *menus = [MWMStatusMenus shared];
+  __block NSString *title = nil, *detail = nil;
+  __block NSUInteger relaunches = 0;
+  menus.alertRunner = ^NSModalResponse(MWMAlert *alert) { title = alert.messageText; detail = alert.informativeText; return NSAlertSecondButtonReturn; };
+  menus.relaunchHandler = ^{ relaunches++; };
+  XCTAssertFalse([menus switchToProfileNamed:@"broken"]);
+  XCTAssertEqualObjects(title, @"“broken” can't be used yet");
+  XCTAssertTrue([detail containsString:@"MWM keeps running “default”"], @"%@", detail);
+  XCTAssertEqualObjects([MWMProfiles activeName], @"default");
+  XCTAssertEqual(relaunches, 0u);
 }
 
 - (void)testTheProfilesMenuChecksTheActiveOne {
