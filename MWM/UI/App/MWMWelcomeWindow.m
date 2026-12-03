@@ -10,18 +10,27 @@
 #import "MWMWelcomeWindow.h"
 #import "MWMComponents.h"
 #import "MWMDisplays.h"
+#import "MWMProfiles.h"
+#import "MWMLogger.h"
+#import "MWMConfigDocument.h"
+#import "MWMLegacyMigration.h"
 #import "MWMTheme.h"
 
 static NSString *const kWelcomeShownKey = @"MWMWelcomeShown";
-static const CGFloat kWelcomeWidth = 800, kRailWidth = 210, kPictureHeight = 210, kWelcomeHeight = 440;
+static const CGFloat kWelcomeWidth = 800, kRailWidth = 210, kPictureHeight = 210, kWelcomeHeight = 460;
 
 #pragma mark - The steps
+
+static const NSInteger kWelcomeStepCount = 5;
 
 static NSArray<NSDictionary *> *WelcomeSteps(void) {
   NSUInteger screens = MAX([[MWMDisplays connected] count], (NSUInteger)1);
   return @[
+    @{@"rail": @"Welcome", @"symbol": @"sparkles", @"title": @"Windows, from the keyboard",
+      @"body": @"MWM moves and resizes windows, throws them between screens and brings apps forward, all with shortcuts you choose. This short tour covers your screens, the shortcuts you start with and your first profile. Skip it any time.",
+      @"chip": @"About a minute"},
     @{@"rail": @"Your screens", @"symbol": @"display.2", @"title": @"MWM knows your screens",
-      @"body": [NSString stringWithFormat:@"It found %lu display%@ and can give each one a name your shortcuts use. Rename them, or name a screen that is not plugged in yet, on the Displays page.", (unsigned long)screens, screens == 1 ? @"" : @"s"],
+      @"body": [NSString stringWithFormat:@"It found %lu display%@ and gives each one a name your shortcuts can use. Plugged in another one? Detect the screens again. Names can be changed later on the Displays page.", (unsigned long)screens, screens == 1 ? @"" : @"s"],
       @"chip": [NSString stringWithFormat:@"%lu screen%@ found", (unsigned long)screens, screens == 1 ? @"" : @"s"]},
     @{@"rail": @"Shortcuts to start", @"symbol": @"keyboard", @"title": @"Shortcuts that work right away",
       @"body": @"A set of shortcuts is ready: throw a window to another screen, push it to an edge, focus a neighbor or open an app. You can change every one of them.",
@@ -30,7 +39,7 @@ static NSArray<NSDictionary *> *WelcomeSteps(void) {
       @"body": @"Pick the keys, then choose what they do: bring an app forward, move a window to a slot, throw it to another screen or push it to an edge.",
       @"chip": @"Bindings, then New Shortcut"},
     @{@"rail": @"Profiles", @"symbol": @"person.2", @"title": @"One setup for each desk",
-      @"body": @"Keep a profile for the office and another for the laptop, and activate either one from the menu bar or from the Profiles page.",
+      @"body": @"A profile holds your shortcuts, slots and screen names. Name your first one now; add a profile for the laptop later and activate either from the menu bar.",
       @"chip": @"Menu bar, then Profiles"},
   ];
 }
@@ -75,22 +84,41 @@ static void FillRounded(NSRect rect, CGFloat radius, NSColor *fill, NSColor *str
 
 @interface MWMWelcomePicture : NSView
 @property (assign, nonatomic) NSInteger step;
+@property (copy, nonatomic) NSString *profileName;
 @end
 
 @implementation MWMWelcomePicture
 
 - (BOOL)isFlipped { return YES; }
 - (void)setStep:(NSInteger)step { _step = step; [self setNeedsDisplay:YES]; }
+- (void)setProfileName:(NSString *)name { _profileName = [name copy]; [self setNeedsDisplay:YES]; }
 
 - (void)drawRect:(NSRect)dirtyRect {
   NSRect bounds = self.bounds;
   FillRounded(bounds, MWMRadiusL, [MWMTheme surfaceStrong], nil, 0);
   switch (self.step) {
-    case 0: [self drawScreensIn:bounds]; break;
-    case 1: [self drawDefaultsIn:bounds]; break;
-    case 2: [self drawActionsIn:bounds]; break;
+    case 0: [self drawPossibilitiesIn:bounds]; break;
+    case 1: [self drawScreensIn:bounds]; break;
+    case 2: [self drawDefaultsIn:bounds]; break;
+    case 3: [self drawActionsIn:bounds]; break;
     default: [self drawProfilesIn:bounds]; break;
   }
+}
+
+// What MWM does, as four small tiles.
+- (void)drawPossibilitiesIn:(NSRect)bounds {
+  NSArray *tiles = @[@{@"s": @"rectangle.split.3x1", @"t": @"Move and resize"}, @{@"s": @"display.2", @"t": @"Throw to screens"},
+                     @{@"s": @"macwindow", @"t": @"Focus apps"}, @{@"s": @"person.2", @"t": @"A profile per desk"}];
+  CGFloat gap = 14, w = (NSWidth(bounds) - 72 - 3 * gap) / 4, h = 104, top = (NSHeight(bounds) - h) / 2 - 12;
+  for (NSUInteger i = 0; i < [tiles count]; i++) {
+    NSRect r = NSMakeRect(36 + i * (w + gap), top, w, h);
+    FillRounded(r, MWMRadiusL, [MWMTheme surface], [MWMTheme stroke], 1);
+    NSRect icon = NSMakeRect(NSMidX(r) - 20, NSMinY(r) + 16, 40, 40);
+    FillRounded(icon, 10, [MWMTheme tint:[MWMTheme accent] opacity:0.16], nil, 0);
+    DrawSymbol(tiles[i][@"s"], icon, [MWMTheme accent], 19);
+    DrawText(tiles[i][@"t"], NSMakeRect(NSMinX(r) + 4, NSMinY(r) + 66, w - 8, 20), [MWMTheme fontSmall], [MWMTheme textPrimary], NSTextAlignmentCenter);
+  }
+  DrawText(@"Every one of them from a keyboard shortcut", NSMakeRect(0, NSHeight(bounds) - 42, NSWidth(bounds), 18), [MWMTheme fontSmall], [MWMTheme textSecondary], NSTextAlignmentCenter);
 }
 
 // The user's own displays, where they sit on the desk (two samples when none can be read).
@@ -112,10 +140,10 @@ static void FillRounded(NSRect rect, CGFloat radius, NSColor *fill, NSColor *str
     r = NSInsetRect(r, 3, 3);
     BOOL first = i++ == 0;
     FillRounded(r, 5, first ? [MWMTheme tint:[MWMTheme accent] opacity:0.16] : [MWMTheme surface], first ? [MWMTheme accent] : [MWMTheme stroke], first ? 1.5 : 1);
-    DrawText(d.builtIn ? @"Built-in" : d.name, NSMakeRect(NSMinX(r) + 6, NSMidY(r) - 16, NSWidth(r) - 12, 16), [MWMTheme fontBodyStrong], first ? [MWMTheme accent] : [MWMTheme textPrimary], NSTextAlignmentCenter);
+    DrawText([MWMDisplays suggestedNameForDisplay:d in:displays], NSMakeRect(NSMinX(r) + 6, NSMidY(r) - 16, NSWidth(r) - 12, 16), [MWMTheme fontBodyStrong], first ? [MWMTheme accent] : [MWMTheme textPrimary], NSTextAlignmentCenter);
     DrawText([d sizeText], NSMakeRect(NSMinX(r) + 6, NSMidY(r), NSWidth(r) - 12, 14), [MWMTheme fontCaption], [MWMTheme textSecondary], NSTextAlignmentCenter);
   }
-  DrawText(@"Each screen gets a name, like “desk-left” or “laptop”", NSMakeRect(0, NSHeight(bounds) - 34, NSWidth(bounds), 18), [MWMTheme fontSmall], [MWMTheme textSecondary], NSTextAlignmentCenter);
+  DrawText(@"Each screen gets a name your shortcuts can use", NSMakeRect(0, NSHeight(bounds) - 34, NSWidth(bounds), 18), [MWMTheme fontSmall], [MWMTheme textSecondary], NSTextAlignmentCenter);
 }
 
 // Three of the shortcuts a new profile starts with, each as its keys and what it does.
@@ -157,7 +185,7 @@ static void FillRounded(NSRect rect, CGFloat radius, NSColor *fill, NSColor *str
 
 // Two profiles as they look on the Profiles page.
 - (void)drawProfilesIn:(NSRect)bounds {
-  NSArray *profiles = @[@{@"n": @"Desk, two monitors", @"f": @"Desk, two monitors.mwm.yaml", @"on": @YES}, @{@"n": @"Laptop only", @"f": @"Laptop only.mwm.yaml", @"on": @NO}];
+  NSArray *profiles = @[@{@"n": [self.profileName length] ? self.profileName : @"default", @"f": [NSString stringWithFormat:@"%@.mwm.yaml", [self.profileName length] ? self.profileName : @"default"], @"on": @YES}, @{@"n": @"Laptop only", @"f": @"Laptop only.mwm.yaml", @"on": @NO}];
   for (NSUInteger i = 0; i < [profiles count]; i++) {
     NSDictionary *p = profiles[i];
     NSRect card = NSMakeRect(60, 34 + i * 80, NSWidth(bounds) - 120, 68);
@@ -180,12 +208,15 @@ static void FillRounded(NSRect rect, CGFloat radius, NSColor *fill, NSColor *str
 
 #pragma mark - The view
 
-@interface MWMWelcomeView ()
+@interface MWMWelcomeView () <NSTextFieldDelegate>
 @property (strong) MWMWelcomePicture *picture;
 @property (strong) NSTextField *titleLabel, *bodyLabel;
 @property (strong) MWMChipView *chip;
 @property (strong) NSStackView *rail;
-@property (strong) NSButton *backButton, *nextButton, *skipButton;
+@property (strong) NSButton *backButton, *nextButton, *skipButton, *detectButton;
+@property (strong) MWMNameField *nameField;
+@property (strong) NSTextField *nameNote;
+@property (strong) NSStackView *chipRow, *nameRow;
 @end
 
 @implementation MWMWelcomeView
@@ -252,7 +283,21 @@ static void FillRounded(NSRect rect, CGFloat radius, NSColor *fill, NSColor *str
   self.titleLabel = [MWMComponents labelWithText:@"" font:[MWMTheme fontTitle] color:[MWMTheme textPrimary]];
   self.bodyLabel = [MWMComponents wrappingLabelWithText:@"" size:13 color:[MWMTheme textSecondary] weight:NSFontWeightRegular];
   self.chip = [MWMChipView chipWithText:@"" color:[MWMTheme accent]];
-  NSStackView *right = [NSStackView stackViewWithViews:@[self.picture, self.titleLabel, self.bodyLabel, self.chip]];
+  self.detectButton = [MWMComponents secondaryButtonWithTitle:@"Detect screens" symbol:@"arrow.clockwise" target:self action:@selector(detect:)];
+  [self.detectButton setIdentifier:@"welcome-detect"];
+  [self.detectButton setToolTip:@"Look at the connected screens again"];
+  self.chipRow = [NSStackView stackViewWithViews:@[self.chip, self.detectButton]];
+  [self.chipRow setSpacing:MWMSpacingM];
+  [self.chipRow setAlignment:NSLayoutAttributeCenterY];
+  self.nameField = [MWMNameField nameFieldWithPlaceholder:@"default" identifier:@"welcome-profile-name" compact:NO];
+  [self.nameField setDelegate:self];
+  [self.nameField.widthAnchor constraintEqualToConstant:240].active = YES;
+  self.nameNote = [MWMComponents labelWithText:@"" font:[MWMTheme fontSmall] color:[MWMTheme danger]];
+  NSTextField *nameCaption = [MWMComponents labelWithText:@"Profile name" font:[MWMTheme fontBodyStrong] color:[MWMTheme textPrimary]];
+  self.nameRow = [NSStackView stackViewWithViews:@[nameCaption, self.nameField, self.nameNote]];
+  [self.nameRow setSpacing:MWMSpacingM];
+  [self.nameRow setAlignment:NSLayoutAttributeCenterY];
+  NSStackView *right = [NSStackView stackViewWithViews:@[self.picture, self.titleLabel, self.bodyLabel, self.chipRow, self.nameRow]];
   [right setOrientation:NSUserInterfaceLayoutOrientationVertical];
   [right setAlignment:NSLayoutAttributeLeading];
   [right setSpacing:6];
@@ -311,16 +356,44 @@ static void FillRounded(NSRect rect, CGFloat radius, NSColor *fill, NSColor *str
   [self.titleLabel setStringValue:s[@"title"]];
   [self.bodyLabel setStringValue:s[@"body"]];
   [self.chip setText:s[@"chip"]];
+  [self.detectButton setHidden:_step != 1];
+  [self.chipRow setHidden:_step == kWelcomeStepCount - 1];
+  [self.nameRow setHidden:_step != kWelcomeStepCount - 1];
+  [self.picture setProfileName:[self profileName]];
   BOOL last = _step == (NSInteger)[steps count] - 1;
   [self.nextButton setTitle:last ? @"Open Settings" : @"Next"];
   [self.backButton setHidden:_step == 0];
   [self.skipButton setHidden:last];
 }
 
+// What the first profile is called: what was typed, or "default".
+- (NSString *)profileName {
+  NSString *typed = [MWMProfiles trimmedName:[self.nameField stringValue] ?: @""];
+  return [typed length] > 0 ? typed : @"default";
+}
+
+- (void)controlTextDidChange:(NSNotification *)note {
+  [self.nameField setInvalid:NO];
+  [self.nameNote setStringValue:@""];
+  [self.picture setProfileName:[self profileName]];
+}
+
+// Looks at the connected screens again: the picture and the count follow what is plugged in now.
+- (void)detect:(id)sender {
+  self.step = 1;
+  NSUInteger count = MAX([[MWMDisplays connected] count], (NSUInteger)1);
+  [self.chip setText:[NSString stringWithFormat:@"Detected %lu screen%@", (unsigned long)count, count == 1 ? @"" : @"s"]];
+}
+
 - (void)railClicked:(NSButton *)button { self.step = [button tag]; }
 - (void)back:(id)sender { self.step = self.step - 1; }
 - (void)next:(id)sender {
-  if (self.step >= (NSInteger)[WelcomeSteps() count] - 1) { if (self.onFinish) self.onFinish(YES); return; }
+  if (self.step >= kWelcomeStepCount - 1) {
+    NSString *problem = [MWMProfiles problemWithName:[MWMProfiles freeNameFrom:[self profileName]] except:nil];   // a taken name just gets a number
+    if (problem != nil) { [self.nameField setInvalid:YES]; [self.nameNote setStringValue:problem]; return; }
+    if (self.onFinish) self.onFinish(YES);
+    return;
+  }
   self.step = self.step + 1;
 }
 - (void)skip:(id)sender { if (self.onFinish) self.onFinish(NO); }
@@ -339,6 +412,28 @@ static BOOL sPending = NO;
 }
 
 + (BOOL)isPending { return sPending; }
+
+// The bundled defaults with every connected screen named, saved as a profile under this name and made the one MWM uses.
+// Answers the name it was saved under (a free one), or nil.
++ (NSString *)createFirstProfileNamed:(NSString *)name error:(NSError **)error {
+  NSString *wanted = [MWMProfiles trimmedName:name ?: @""];
+  if ([wanted length] == 0) wanted = @"default";
+  NSString *path = [[NSBundle mainBundle] pathForResource:@"default" ofType:@"slate"];
+  NSString *legacy = path ? [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil] : nil;
+  MWMConfigDocument *document = legacy ? [MWMLegacyMigration documentFromLegacySource:legacy warnings:[NSMutableArray array]] : nil;
+  if (document == nil) document = [[MWMConfigDocument alloc] init];
+  NSArray<MWMDisplay *> *connected = [MWMDisplays connected];
+  for (MWMDisplay *display in connected) {
+    NSString *screenName = [MWMDisplays suggestedNameForDisplay:display in:connected];
+    BOOL taken = NO;
+    for (MWMConfigEntry *entry in document.monitors) if ([entry.name isEqualToString:screenName]) taken = YES;
+    if (!taken) [document.monitors addObject:[MWMConfigEntry entryWithName:screenName value:[MWMDisplays roleForDisplay:display in:connected]]];
+  }
+  NSString *final = [MWMProfiles freeNameFrom:wanted];
+  if (![MWMProfiles createNamed:final text:[document stringRepresentation] error:error]) return nil;
+  [MWMProfiles setActiveName:final];
+  return final;
+}
 
 + (void)resetForTests {
   sPending = NO;
@@ -364,9 +459,14 @@ static BOOL sPending = NO;
   [window setContentView:view];
   [window center];
   __weak NSWindow *weakWindow = window;
+  __weak MWMWelcomeView *weakView = view;
   view.onFinish = ^(BOOL openSettings) {
     [weakWindow close];
-    if (openSettings) [(NSObject *)[NSApp delegate] performSelector:@selector(configureMWM) withObject:nil afterDelay:0];
+    if (openSettings) {
+      NSError *error = nil;
+      if ([MWMWelcomeWindow createFirstProfileNamed:weakView.profileName error:&error] == nil) MWMLogger(@"Welcome: the first profile wasn't created: %@", [error localizedDescription]);
+      [(NSObject *)[NSApp delegate] performSelector:@selector(configureMWM) withObject:nil afterDelay:0];
+    }
   };
   [NSApp activateIgnoringOtherApps:YES];
   [window makeKeyAndOrderFront:nil];

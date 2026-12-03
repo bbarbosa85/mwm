@@ -16,7 +16,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface MWMWelcomeView : NSView
-@property (assign, nonatomic) NSInteger step;                       // 0 to 3
+@property (assign, nonatomic) NSInteger step;                       // 0 to 4
+@property (readonly) NSString *profileName;                         // what was typed on the last step, or "default"
 @property (copy, nullable) void (^onFinish)(BOOL openSettings);     // Skip tour, or the last step's Open Settings
 + (instancetype)welcomeView;
 @end
@@ -29,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Shows the welcome when a first launch was noted. Open Settings finishes by calling `configureMWM` on the app delegate.
 + (void)showIfPending;
 + (void)showWindow;
+// Saves the defaults, with the connected screens named, as a profile and makes it the running one. Answers its name.
++ (nullable NSString *)createFirstProfileNamed:(NSString *)name error:(NSError **)error;
 // Tests: forget what was noted and shown.
 + (void)resetForTests;
 @end

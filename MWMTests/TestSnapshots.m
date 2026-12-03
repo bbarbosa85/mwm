@@ -433,7 +433,7 @@ static NSData *PixelsOf(NSBitmapImageRep *rep) {
     [self checkView:about size:about.frame.size name:@"about" dark:d];
 
     [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Studio Display" width:2560 height:1440 builtIn:NO x:0 y:0], [MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:2560 y:458]]];
-    for (NSInteger step = 0; step < 4; step++) {
+    for (NSInteger step = 0; step < 5; step++) {
       MWMWelcomeView *welcome = [MWMWelcomeView welcomeView];
       welcome.step = step;
       [welcome layoutSubtreeIfNeeded];

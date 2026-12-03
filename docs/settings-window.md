@@ -4,7 +4,7 @@ Open it with **Settings…** (⌘,) in the menu bar. It edits the profile you pi
 
 ## The welcome tour
 
-The first time MWM runs on a Mac (no `~/.mwm` folder, and no `~/.mwm.yml` or Slate file to bring in), a window with four steps opens before anything else: **Your screens** (the displays it found, drawn where they sit), **Shortcuts to start** (a few of the shortcuts a new profile has), **Make your own** (the four actions) and **Profiles**. Pick a step on the left or use **Next** and **Back**; **Skip tour** closes it and **Open Settings** (on the last step) opens this window. It is shown once.
+The first time MWM runs on a Mac (no `~/.mwm` folder, and no `~/.mwm.yml` or Slate file to bring in), a window with five steps opens before anything else: **Welcome** (what MWM does and what the tour covers), **Your screens** (the displays it found, drawn where they sit, with **Detect screens** to look again), **Shortcuts to start** (a few of the shortcuts a new profile has), **Make your own** (the four actions) and **Profiles**, where you name your first profile. Pick a step on the left or use **Next** and **Back**. **Skip tour** closes it and creates nothing; **Open Settings** (on the last step) saves the starting shortcuts, with your screens named, as a profile with that name, makes it the running one and opens this window. It is shown once.
 
 ## The sidebar
 
