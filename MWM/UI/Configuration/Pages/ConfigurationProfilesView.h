@@ -23,8 +23,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @protocol ConfigurationProfilesViewDelegate <NSObject>
-// Edit this profile in the window. MWM switches to it when Apply and Restart is pressed.
-- (void)profilesView:(ConfigurationProfilesView *)view useProfileNamed:(NSString *)name;
+// Activate was pressed on this profile: the window asks, makes it the running profile, restarts MWM and opens again here.
+- (void)profilesView:(ConfigurationProfilesView *)view activateProfileNamed:(NSString *)name;
 // A profile was renamed (the window follows it if it is the one open).
 - (void)profilesView:(ConfigurationProfilesView *)view didRenameProfileNamed:(NSString *)name to:(NSString *)newName;
 @optional
@@ -51,7 +51,8 @@ typedef NS_ENUM(NSInteger, ConfigurationProfilesMode) {
 @property (copy, nullable, nonatomic) NSString *editingName;
 
 - (void)reload;
-- (void)useNamed:(NSString *)name;
+// What a card's ··· menu offers (Duplicate, Rename, Delete).
+- (NSMenu *)menuForProfileNamed:(NSString *)name;
 @property (readonly) ConfigurationProfilesMode mode;
 // What the profile being added would be, and where it comes from.
 @property (readonly, copy, nullable) NSString *draftFrom;

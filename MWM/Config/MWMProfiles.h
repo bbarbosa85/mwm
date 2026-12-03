@@ -66,6 +66,9 @@ NS_ASSUME_NONNULL_BEGIN
 // Copies a profile file in under a free name, which it answers.
 + (nullable NSString *)importFileAtPath:(NSString *)path error:(NSError **)error;
 // Puts text in the profile of this name (replacing it, keeping the old one as <file>.bak).
+// Why MWM can't run this profile (it can't be read, or has errors), or nil when it can.
++ (nullable NSString *)problemUsingNamed:(NSString *)name;
+
 + (BOOL)writeText:(NSString *)text named:(NSString *)name error:(NSError **)error;
 
 @end

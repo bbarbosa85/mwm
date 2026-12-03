@@ -41,7 +41,7 @@
   [[NSFileManager defaultManager] removeItemAtPath:self.home error:nil];
 }
 
-- (void)profilesView:(ConfigurationProfilesView *)view useProfileNamed:(NSString *)name { self.switchedTo = name; }
+- (void)profilesView:(ConfigurationProfilesView *)view activateProfileNamed:(NSString *)name { self.switchedTo = name; }
 - (void)profilesView:(ConfigurationProfilesView *)view didRenameProfileNamed:(NSString *)name to:(NSString *)newName { self.renamedActive++; }
 
 - (ConfigurationProfilesView *)page {
@@ -74,25 +74,35 @@
   NSView *activeCard = [self viewIn:page identifier:@"profile-default"];
   XCTAssertNotNil([self viewIn:activeCard identifier:@"profile-active"]);
   XCTAssertNil([self viewIn:[self viewIn:page identifier:@"profile-desk"] identifier:@"profile-active"]);
-  XCTAssertFalse([(NSButton *)[self viewIn:page identifier:@"use-default"] isEnabled], @"already active");
-  XCTAssertTrue([(NSButton *)[self viewIn:page identifier:@"use-desk"] isEnabled]);
-  XCTAssertFalse([(NSButton *)[self viewIn:page identifier:@"delete-default"] isEnabled], @"the active one can't be deleted");
-  XCTAssertTrue([(NSButton *)[self viewIn:page identifier:@"delete-desk"] isEnabled]);
+  XCTAssertNil([self viewIn:page identifier:@"activate-default"], @"the Active chip takes the button's place");
+  XCTAssertNotNil([self viewIn:page identifier:@"activate-desk"]);
+  XCTAssertFalse([self deleteItemForProfile:@"default" in:page].enabled, @"the active one can't be deleted");
+  XCTAssertTrue([self deleteItemForProfile:@"desk" in:page].enabled);
+}
+
+- (NSMenuItem *)deleteItemForProfile:(NSString *)name in:(ConfigurationProfilesView *)page {
+  return [[page menuForProfileNamed:name] itemWithTitle:@"Delete"];
 }
 
 - (void)testTheOnlyProfileCantBeDeleted {
   [self make:@"default"];
-  XCTAssertFalse([(NSButton *)[self viewIn:[self page] identifier:@"delete-default"] isEnabled]);
+  XCTAssertFalse([self deleteItemForProfile:@"default" in:[self page]].enabled);
 }
 
-- (void)testUseAsksTheWindowToEditThatProfile {
+- (void)testActivateTellsTheWindowWhichProfile {
   [self make:@"default"];
   [self make:@"desk"];
   ConfigurationProfilesView *page = [self page];
-  [page useNamed:@"default"];
-  XCTAssertNil(self.switchedTo, @"it's the one being edited");
-  [page useNamed:@"desk"];
+  [(NSButton *)[self viewIn:page identifier:@"activate-desk"] performClick:nil];
   XCTAssertEqualObjects(self.switchedTo, @"desk");
+}
+
+- (void)testTheCardsOtherActionsAreInAMenu {
+  [self make:@"default"];
+  [self make:@"desk"];
+  ConfigurationProfilesView *page = [self page];
+  XCTAssertNotNil([self viewIn:page identifier:@"more-desk"]);
+  XCTAssertEqualObjects([[[page menuForProfileNamed:@"desk"] itemArray] valueForKey:@"title"], (@[@"Duplicate", @"Rename…", @"", @"Delete"]));
 }
 
 - (void)testAProfileChosenButNotAppliedIsMarkedAndCantBeDeleted {
@@ -103,10 +113,8 @@
   page.editingName = @"desk";
   XCTAssertNotNil([self viewIn:[self viewIn:page identifier:@"profile-desk"] identifier:@"profile-pending"], @"editing, not applied");
   XCTAssertNotNil([self viewIn:[self viewIn:page identifier:@"profile-default"] identifier:@"profile-active"], @"still the running one");
-  XCTAssertFalse([(NSButton *)[self viewIn:page identifier:@"use-desk"] isEnabled], @"it is the one being edited");
-  XCTAssertTrue([(NSButton *)[self viewIn:page identifier:@"use-default"] isEnabled], @"going back to the running one");
-  XCTAssertFalse([(NSButton *)[self viewIn:page identifier:@"delete-desk"] isEnabled], @"open in the window");
-  XCTAssertTrue([(NSButton *)[self viewIn:page identifier:@"delete-couch"] isEnabled]);
+  XCTAssertFalse([self deleteItemForProfile:@"desk" in:page].enabled, @"open in the window");
+  XCTAssertTrue([self deleteItemForProfile:@"couch" in:page].enabled);
   [page deleteNamed:@"desk"];
   XCTAssertNotNil(page.problem);
   XCTAssertTrue([MWMProfiles existsNamed:@"desk"]);
@@ -156,7 +164,8 @@
   [self make:@"default"];
   [self make:@"desk"];
   ConfigurationProfilesView *page = [self page];
-  [(NSButton *)[self viewIn:page identifier:@"duplicate-desk"] performClick:nil];
+  NSMenuItem *duplicate = [[page menuForProfileNamed:@"desk"] itemWithTitle:@"Duplicate"];
+  [NSApp sendAction:duplicate.action to:duplicate.target from:duplicate];
   XCTAssertEqual(page.mode, ConfigurationProfilesModeName);
   XCTAssertEqualObjects([page.nameField stringValue], @"desk copy");
   [page goBack];

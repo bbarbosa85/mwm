@@ -210,6 +210,48 @@ static NSString *const kReopenKey = @"MWMReopenSettingsSection";
   XCTAssertEqual([[NSUserDefaults standardUserDefaults] integerForKey:kReopenKey], (NSInteger)ConfigurationFormSectionProfiles, @"Settings reopens on the Profiles page");
 }
 
+// Activate on a card: asks, switches, restarts, and Settings comes back on the Profiles page.
+- (void)testActivatingACardAsksThenSwitchesRestartsAndReopensHere {
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:kReopenKey];
+  [self addTeardownBlock:^{ [[NSUserDefaults standardUserDefaults] removeObjectForKey:kReopenKey]; }];
+  [[self form] setSelectedSection:ConfigurationFormSectionProfiles];
+  ConfigurationProfilesView *page = [[self form] valueForKey:@"profilesView"];
+  [page layoutSubtreeIfNeeded];
+  NSButton *activate = [self buttonWithIdentifier:@"activate-desk" in:page];
+  XCTAssertNotNil(activate);
+  [activate performClick:nil];
+  NSWindow *sheet = self.controller.window.attachedSheet;
+  XCTAssertNotNil(sheet, @"it asks");
+  XCTAssertTrue([[self textsIn:sheet.contentView] containsObject:@"Activate “desk”?"]);
+  [[self buttonTitled:@"Activate and Restart" in:sheet.contentView] performClick:nil];
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:3];
+  while (self.controller.window.attachedSheet != nil && [deadline timeIntervalSinceNow] > 0) [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+  XCTAssertEqualObjects([MWMProfiles activeName], @"desk");
+  XCTAssertEqual(self.relaunches, 1u);
+  XCTAssertEqual([[NSUserDefaults standardUserDefaults] integerForKey:kReopenKey], (NSInteger)ConfigurationFormSectionProfiles);
+}
+
+- (void)testAProfileWithErrorsIsNotActivated {
+  [MWMProfiles createNamed:@"broken" text:@"version: 2\nbindings:\n  - key: r\n    action: ${missing}\n" error:nil];
+  [[self form] setSelectedSection:ConfigurationFormSectionProfiles];
+  ConfigurationProfilesView *page = [[self form] valueForKey:@"profilesView"];
+  [[self buttonWithIdentifier:@"activate-broken" in:page] performClick:nil];
+  NSWindow *sheet = self.controller.window.attachedSheet;
+  XCTAssertNotNil(sheet);
+  XCTAssertTrue([[self textsIn:sheet.contentView] containsObject:@"“broken” can't be used yet"], @"%@", [self textsIn:sheet.contentView]);
+  [[self buttonTitled:@"Cancel" in:sheet.contentView] performClick:nil];
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:3];
+  while (self.controller.window.attachedSheet != nil && [deadline timeIntervalSinceNow] > 0) [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+  XCTAssertEqualObjects([MWMProfiles activeName], @"default");
+  XCTAssertEqual(self.relaunches, 0u);
+}
+
+- (NSButton *)buttonWithIdentifier:(NSString *)identifier in:(NSView *)root {
+  if ([root isKindOfClass:[NSButton class]] && [root.identifier isEqualToString:identifier]) return (NSButton *)root;
+  for (NSView *view in root.subviews) { NSButton *found = [self buttonWithIdentifier:identifier in:view]; if (found != nil) return found; }
+  return nil;
+}
+
 - (void)testNotNowLeavesTheRunningProfileAndAsksNothingElse {
   [[NSUserDefaults standardUserDefaults] removeObjectForKey:kReopenKey];
   [self makeProfileNamed:@"laptop"];

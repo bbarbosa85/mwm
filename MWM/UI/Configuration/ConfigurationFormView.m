@@ -830,8 +830,8 @@ static NSString *DisplayValue(id value) {
   [self reloadSidebarKeepingSelection];
 }
 
-- (void)profilesView:(ConfigurationProfilesView *)view useProfileNamed:(NSString *)name {
-  if ([self.delegate respondsToSelector:@selector(formView:useProfileNamed:)]) [self.delegate formView:self useProfileNamed:name];
+- (void)profilesView:(ConfigurationProfilesView *)view activateProfileNamed:(NSString *)name {
+  if ([self.delegate respondsToSelector:@selector(formView:activateProfileNamed:)]) [self.delegate formView:self activateProfileNamed:name];
 }
 
 - (void)profilesView:(ConfigurationProfilesView *)view didCreateProfileNamed:(NSString *)name {

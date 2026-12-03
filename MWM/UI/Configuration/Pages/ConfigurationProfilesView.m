@@ -71,26 +71,28 @@
 - (NSView *)cardForName:(NSString *)name active:(BOOL)active only:(BOOL)only {
   BOOL editing = [name caseInsensitiveCompare:[self editing]] == NSOrderedSame;
   NSMutableArray *top = [NSMutableArray arrayWithObject:[MWMComponents labelWithText:name font:[MWMTheme fontBodyStrong] color:[MWMTheme textPrimary]]];
-  if (active) {
-    MWMChipView *chip = [MWMChipView chipWithText:@"Active" color:[MWMTheme success]];
-    [chip setIdentifier:@"profile-active"];
-    [top addObject:chip];
-  }
   if (editing && !active) {
     MWMChipView *pending = [MWMChipView chipWithText:@"Editing · not applied" color:[MWMTheme warning]];
     [pending setIdentifier:@"profile-pending"];
     [top addObject:pending];
   }
   [top addObject:[MWMComponents spacer]];
-  NSButton *use = [MWMComponents secondaryButtonWithTitle:@"Use" target:self action:@selector(usePressed:)];
-  [use setIdentifier:[@"use-" stringByAppendingString:name]];
-  [use setEnabled:!editing];
-  [use setToolTip:editing ? @"This is the profile being edited" : @"Edit this profile. MWM switches to it when you press Apply and Restart."];
-  [top addObject:use];
-  [top addObject:[self iconButton:@"doc.on.doc" tip:@"Duplicate" identifier:[@"duplicate-" stringByAppendingString:name] action:@selector(duplicatePressed:) enabled:YES]];
-  [top addObject:[self iconButton:@"pencil" tip:@"Rename" identifier:[@"rename-" stringByAppendingString:name] action:@selector(renamePressed:) enabled:YES]];
-  BOOL canDelete = !active && !editing && !only;
-  [top addObject:[self iconButton:@"trash" tip:active ? @"The active profile can't be deleted" : (editing ? @"This profile is being edited" : @"Delete") identifier:[@"delete-" stringByAppendingString:name] action:@selector(deletePressed:) enabled:canDelete]];
+  if (active) {
+    // The running profile says so where the button is for the others.
+    MWMChipView *chip = [MWMChipView chipWithText:@"● Active" color:[MWMTheme success]];
+    [chip setIdentifier:@"profile-active"];
+    [top addObject:chip];
+  } else {
+    NSButton *activate = [MWMComponents accentButtonWithTitle:@"Activate" symbol:nil target:self action:@selector(activatePressed:)];
+    [activate setAttributedTitle:[[NSAttributedString alloc] initWithString:@"Activate" attributes:@{NSFontAttributeName: [MWMTheme fontBodyStrong], NSForegroundColorAttributeName: [NSColor whiteColor]}]];
+    [activate setIdentifier:[@"activate-" stringByAppendingString:name]];
+    [activate setToolTip:[NSString stringWithFormat:@"Switch to “%@” and restart MWM", name]];
+    [[activate.heightAnchor constraintEqualToConstant:30] setActive:YES];
+    [[activate.widthAnchor constraintGreaterThanOrEqualToConstant:100] setActive:YES];
+    [top addObject:activate];
+  }
+  NSButton *more = [self iconButton:@"ellipsis" tip:@"Duplicate, rename or delete" identifier:[@"more-" stringByAppendingString:name] action:@selector(morePressed:) enabled:YES];
+  [top addObject:more];
   NSStackView *header = [NSStackView stackViewWithViews:top];
   [header setSpacing:MWMSpacingM];
   [header setAlignment:NSLayoutAttributeCenterY];
@@ -302,19 +304,39 @@
 
 #pragma mark - Buttons
 
-- (void)usePressed:(NSButton *)sender { [self useNamed:[self nameFromSender:sender prefix:@"use-"]]; }
+- (void)activatePressed:(NSButton *)sender { [self.delegate profilesView:self activateProfileNamed:[self nameFromSender:sender prefix:@"activate-"]]; }
 
-- (void)duplicatePressed:(NSButton *)sender {
-  [self beginDraftDuplicating:[self nameFromSender:sender prefix:@"duplicate-"] fromCard:YES];
+// The ··· menu of a card: the actions that aren't the point of the card.
+- (NSMenu *)menuForProfileNamed:(NSString *)name {
+  BOOL active = [name caseInsensitiveCompare:[MWMProfiles activeName]] == NSOrderedSame;
+  BOOL editing = [name caseInsensitiveCompare:[self editing]] == NSOrderedSame;
+  BOOL only = [[MWMProfiles names] count] == 1;
+  NSMenu *menu = [[NSMenu alloc] initWithTitle:name];
+  NSMenuItem *duplicate = [menu addItemWithTitle:@"Duplicate" action:@selector(duplicateChosen:) keyEquivalent:@""];
+  NSMenuItem *rename = [menu addItemWithTitle:@"Rename…" action:@selector(renameChosen:) keyEquivalent:@""];
+  [menu addItem:[NSMenuItem separatorItem]];
+  NSMenuItem *delete = [menu addItemWithTitle:@"Delete" action:@selector(deleteChosen:) keyEquivalent:@""];
+  for (NSMenuItem *item in @[duplicate, rename, delete]) { [item setTarget:self]; [item setRepresentedObject:name]; }
+  [delete setEnabled:!active && !editing && !only];   // the running one, the one open in the window and the last one stay
+  if (active) [delete setToolTip:@"The active profile can't be deleted"];
+  else if (editing) [delete setToolTip:@"This profile is open in the window"];
+  return menu;
 }
 
-- (void)renamePressed:(NSButton *)sender {
-  NSString *name = [self nameFromSender:sender prefix:@"rename-"];
+- (void)morePressed:(NSButton *)sender {
+  NSMenu *menu = [self menuForProfileNamed:[self nameFromSender:sender prefix:@"more-"]];
+  [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, NSHeight(sender.bounds) + 4) inView:sender];
+}
+
+- (void)duplicateChosen:(NSMenuItem *)item { [self beginDraftDuplicating:item.representedObject fromCard:YES]; }
+
+- (void)renameChosen:(NSMenuItem *)item {
+  NSString *name = item.representedObject;
   NSString *newName = [self askFor:[NSString stringWithFormat:@"Rename “%@”", name] detail:@"The file is renamed to match." suggested:name button:@"Rename"];
   if (newName != nil) [self renameNamed:name to:newName];
 }
 
-- (void)deletePressed:(NSButton *)sender { [self deleteNamed:[self nameFromSender:sender prefix:@"delete-"]]; }
+- (void)deleteChosen:(NSMenuItem *)item { [self deleteNamed:item.representedObject]; }
 
 - (void)addPressed:(id)sender { [self beginAdd]; }
 - (void)backPressed:(id)sender { [self goBack]; }
@@ -333,13 +355,6 @@
 }
 
 #pragma mark - Changing
-
-- (void)useNamed:(NSString *)name {
-  self.problem = nil;
-  if (![MWMProfiles existsNamed:name]) { [self showProblem:[NSString stringWithFormat:@"“%@” doesn't exist.", name]]; return; }
-  if ([[self editing] caseInsensitiveCompare:name] == NSOrderedSame) return;
-  [self.delegate profilesView:self useProfileNamed:name];
-}
 
 // What a new profile starts as: the bundled defaults, or a copy of the active one.
 - (NSString *)defaultText {

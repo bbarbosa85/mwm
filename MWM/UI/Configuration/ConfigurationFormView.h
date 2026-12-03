@@ -61,8 +61,8 @@ typedef NS_ENUM(NSInteger, ConfigurationFormSection) {
 // Launch at login isn't in the file, so the app answers for it.
 - (BOOL)formViewLaunchesAtLogin:(ConfigurationFormView *)formView;
 - (void)formView:(ConfigurationFormView *)formView setLaunchesAtLogin:(BOOL)launches;
-// The Profiles page chose another profile to edit (MWM switches to it when Apply and Restart is pressed).
-- (void)formView:(ConfigurationFormView *)formView useProfileNamed:(NSString *)name;
+// Activate was pressed on a profile card.
+- (void)formView:(ConfigurationFormView *)formView activateProfileNamed:(NSString *)name;
 // A profile was just made on the Profiles page.
 - (void)formView:(ConfigurationFormView *)formView didCreateProfileNamed:(NSString *)name;
 // A profile was renamed.

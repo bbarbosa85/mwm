@@ -24,7 +24,6 @@
 #import "MWMProfiles.h"
 #import "MWMConfigDocument.h"
 #import "MWMSnapshots.h"
-#import "MWMConfigValidator.h"
 #import "MWMAppDelegate.h"
 
 @interface MWMStatusMenus ()
@@ -199,10 +198,8 @@
 
 // YES when it switched (and restarted). A profile that can't load is left alone and the person is told why.
 - (BOOL)switchToProfileNamed:(NSString *)name {
-  NSString *text = [NSString stringWithContentsOfFile:[MWMProfiles pathForName:name] encoding:NSUTF8StringEncoding error:nil];
-  MWMConfigValidationResult *result = text != nil ? [MWMConfigValidator validateSource:text] : nil;
-  if (text == nil || result.errorCount > 0) {
-    NSString *why = text == nil ? @"The file can't be read." : result.issues[0].message;
+  NSString *why = [MWMProfiles problemUsingNamed:name];
+  if (why != nil) {
     MWMAlert *alert = [MWMAlert alert];
     [alert setKind:MWMAlertKindWarning];
     [alert setMessageText:[NSString stringWithFormat:@"“%@” can't be used yet", name]];
