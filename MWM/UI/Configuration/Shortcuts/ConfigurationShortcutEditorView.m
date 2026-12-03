@@ -30,7 +30,7 @@
 #import "MWMDisplays.h"
 #import "MWMPushOptions.h"
 #import "ConfigurationPushRows.h"
-#import "ConfigurationScreenMap.h"
+#import "ConfigurationScreenList.h"
 #import "ConfigurationFormulaHelp.h"
 
 // The four things most shortcuts do get a card of their own; the rest are under "More actions".
@@ -558,7 +558,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
 
 // The screens for a map: each is {value, title, display, isNew}. `wrapped` writes ${name} (throw and push) instead of the
 // bare name (move).
-- (NSArray<NSDictionary *> *)screenMapItemsWrapped:(BOOL)wrapped {
+- (NSArray<NSDictionary *> *)screenListItemsWrapped:(BOOL)wrapped {
   NSArray<MWMDisplay *> *connected = [MWMDisplays connected];
   BOOL leftToRight = YES;
   for (MWMConfigEntry *entry in self.document.settings) {
@@ -587,8 +587,8 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
 }
 
 // A map to pick the screen of a move (the bare name, or Current screen) or of a throw (${name}, next or previous).
-- (ConfigurationScreenMap *)screenMapSelecting:(NSString *)selected wrapped:(BOOL)wrapped throwing:(BOOL)throwing onChoose:(void (^)(NSString *value))onChoose {
-  ConfigurationScreenMap *map = [ConfigurationScreenMap mapWithScreens:[self screenMapItemsWrapped:wrapped] selected:selected ?: @""];
+- (ConfigurationScreenList *)screenListSelecting:(NSString *)selected wrapped:(BOOL)wrapped throwing:(BOOL)throwing onChoose:(void (^)(NSString *value))onChoose {
+  ConfigurationScreenList *map = [ConfigurationScreenList listWithScreens:[self screenListItemsWrapped:wrapped] selected:selected ?: @""];
   if (throwing) {
     map.showsCurrent = NO;
     map.extras = @[@{@"value": @"next", @"title": @"Next screen", @"subtitle": @"the one after this", @"symbol": @"arrow.right"}, @{@"value": @"previous", @"title": @"Previous screen", @"subtitle": @"the one before this", @"symbol": @"arrow.left"}];
@@ -599,9 +599,9 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
   return map;
 }
 
-- (ConfigurationScreenMap *)screenMapSelecting:(NSString *)selected {
+- (ConfigurationScreenList *)screenListSelecting:(NSString *)selected {
   __weak ConfigurationShortcutEditorView *weakSelf = self;
-  return [self screenMapSelecting:selected wrapped:NO throwing:NO onChoose:^(NSString *value) {
+  return [self screenListSelecting:selected wrapped:NO throwing:NO onChoose:^(NSString *value) {
     ConfigurationShortcutEditorView *strongSelf = weakSelf;
     if (strongSelf == nil || [value isEqualToString:strongSelf.draftAction.b ?: @""]) return;
     strongSelf.draftAction.b = value;
@@ -650,7 +650,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
   switch (m.kind) {
     case MWMActionKindMove: {
       [self addRowWithLabel:@"Slot" content:@[[self slotPicker]] identifier:@"row-slot"];
-      [self addRowWithLabel:@"Display" content:@[[self screenMapSelecting:m.b]] identifier:@"row-screen"];
+      [self addRowWithLabel:@"Display" content:@[[self screenListSelecting:m.b]] identifier:@"row-screen"];
       break;
     }
     case MWMActionKindFocusApp: {
@@ -662,7 +662,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
       break;
     case MWMActionKindThrow: {
       __weak ConfigurationShortcutEditorView *weakSelf = self;
-      ConfigurationScreenMap *map = [self screenMapSelecting:m.a wrapped:YES throwing:YES onChoose:^(NSString *value) {
+      ConfigurationScreenList *map = [self screenListSelecting:m.a wrapped:YES throwing:YES onChoose:^(NSString *value) {
         ConfigurationShortcutEditorView *strongSelf = weakSelf;
         if (strongSelf == nil || [value isEqualToString:strongSelf.draftAction.a ?: @""]) return;
         strongSelf.draftAction.a = value;
@@ -977,7 +977,7 @@ static NSArray<NSString *> *InstalledApplicationNames(void) {
     return;
   }
   __weak ConfigurationShortcutEditorView *weakSelf = self;
-  self.pushRows = [ConfigurationPushRows rowsForOptions:options direction:m.a screens:[self screenMapItemsWrapped:YES] onChange:^(MWMPushOptions *changed) {
+  self.pushRows = [ConfigurationPushRows rowsForOptions:options direction:m.a screens:[self screenListItemsWrapped:YES] onChange:^(MWMPushOptions *changed) {
     weakSelf.draftAction.b = [changed textForDirection:weakSelf.draftAction.a];
     dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf refresh]; });
   } onManageDisplays:^{ dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf manageDisplays]; }); }];

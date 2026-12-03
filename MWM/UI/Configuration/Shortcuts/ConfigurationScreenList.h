@@ -1,9 +1,9 @@
 //
-//  ConfigurationScreenMap.h
+//  ConfigurationScreenList.h
 //
-//  Picks a screen for a shortcut: a row of small cards, one for each screen (a monitor shape in its proportions, its
-//  name and size), then "Current screen" or the extra choices, then "Manage displays…". The cards wrap onto a second line
-//  when there are many. A screen that is named but not connected is a card too, marked as such.
+//  Picks a screen for a shortcut: a short list with a radio button for each screen (its icon, name, size and where it
+//  sits), then "Current screen" or the extra choices, and a "Manage displays…" link under it. A screen that is named
+//  but not connected is a row too, marked as such.
 //
 //  This program is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU General Public License as published by
@@ -17,7 +17,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface ConfigurationScreenMap : NSView
+@interface ConfigurationScreenList : NSView
 // Each item: @"value" (what to write), @"title" (the name shown), and optionally @"display" (an MWMDisplay, drawn on the
 // desk), @"isNew" (YES for a screen with no name yet).
 @property (copy) NSArray<NSDictionary *> *screens;
@@ -28,7 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (copy) NSString *selected;            // a value, or "" for the current screen
 @property (copy, nullable) void (^onChoose)(NSString *value);
 @property (copy, nullable) void (^onManage)(void);
-+ (instancetype)mapWithScreens:(NSArray<NSDictionary *> *)screens selected:(NSString *)selected;
++ (instancetype)listWithScreens:(NSArray<NSDictionary *> *)screens selected:(NSString *)selected;
 @end
 
 NS_ASSUME_NONNULL_END

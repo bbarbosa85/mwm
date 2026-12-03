@@ -287,7 +287,7 @@ static NSString *const kConfig =
   XCTAssertNotNil([self cardFor:MWMActionKindResize in:editor], @"a chosen lesser action gets its card too");
 }
 
-// The tile of the map whose identifier has this word in it.
+// The row of the list whose identifier has this word in it.
 - (NSButton *)screenTileContaining:(NSString *)word in:(NSView *)root {
   if ([[root identifier] hasPrefix:@"screen-"] && [[root identifier] containsString:word] && [root isKindOfClass:[NSButton class]]) return (NSButton *)root;
   for (NSView *sub in [root subviews]) {
@@ -307,13 +307,13 @@ static NSString *const kConfig =
   [editor startNewWithGroup:nil keyName:nil];
   [editor selectKind:MWMActionKindThrow];
   [self settle];
-  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"throw picks its display on the map too");
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"throw picks its display from the list too");
   XCTAssertNil([self viewIn:editor identifier:@"screen-current"], @"a throw has to go to another screen");
   XCTAssertNotNil([self viewIn:editor identifier:@"screen-next"]);
   XCTAssertNotNil([self viewIn:editor identifier:@"screen-previous"]);
   XCTAssertNotNil([self viewIn:editor identifier:@"screen-manage"]);
   NSButton *odyssey = [self screenTileContaining:@"odyssey" in:editor];
-  XCTAssertNotNil(odyssey, @"every connected display is a tile");
+  XCTAssertNotNil(odyssey, @"every connected display is a row");
   XCTAssertNotNil([self screenTileContaining:@"built-in" in:editor]);
   [odyssey performClick:nil];
   [self settle];
@@ -323,7 +323,7 @@ static NSString *const kConfig =
   XCTAssertTrue([[[doc.bindings lastObject] action] containsString:@"${"], @"%@", [[doc.bindings lastObject] action]);
 }
 
-- (void)testMoveToSlotPicksTheDisplayOnADeskMap {
+- (void)testMoveToSlotPicksTheDisplayFromAList {
   [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:0 y:0],
                                       [MWMDisplay displayNamed:@"Odyssey" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
   [self addTeardownBlock:^{ [MWMDisplays setConnectedOverride:nil]; }];
@@ -332,7 +332,7 @@ static NSString *const kConfig =
   [editor startNewWithGroup:nil keyName:nil];
   [editor selectKind:MWMActionKindMove];
   [self settle];
-  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"a map instead of a drop-down");
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"a list instead of a drop-down");
   XCTAssertNil([self popupIn:[self viewIn:editor identifier:@"row-screen"]]);
   NSView *current = [self viewIn:editor identifier:@"screen-current"];
   XCTAssertNotNil(current);
@@ -355,7 +355,7 @@ static NSString *const kConfig =
   XCTAssertEqualObjects(editor.draftAction.b, @"", @"back to the current screen");
 }
 
-- (void)testPushPicksItsDisplayOnTheMapToo {
+- (void)testPushPicksItsDisplayFromTheListToo {
   [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:0 y:0],
                                       [MWMDisplay displayNamed:@"Odyssey" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
   [self addTeardownBlock:^{ [MWMDisplays setConnectedOverride:nil]; }];

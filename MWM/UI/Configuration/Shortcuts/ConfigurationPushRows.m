@@ -18,7 +18,7 @@
 
 #import "ConfigurationPushRows.h"
 #import "MWMTheme.h"
-#import "ConfigurationScreenMap.h"
+#import "ConfigurationScreenList.h"
 #import "MWMComponents.h"
 #import "ConfigurationBlockView.h"
 
@@ -100,7 +100,7 @@ static NSArray<NSString *> *UnitTitles(void) { return @[@"%", @"px", @"1 of N"];
     [column setSpacing:6];
     [rows addObject:@{@"label": @"Thickness", @"identifier": @"row-thickness", @"views": @[column]}];
   }
-  ConfigurationScreenMap *map = [ConfigurationScreenMap mapWithScreens:screens selected:options.screen ?: @""];
+  ConfigurationScreenList *map = [ConfigurationScreenList listWithScreens:screens selected:options.screen ?: @""];
   map.onChoose = ^(NSString *value) {
     ConfigurationPushRows *strongSelf = weakSelf;
     if (strongSelf == nil || [value isEqualToString:strongSelf.options.screen ?: @""]) return;
