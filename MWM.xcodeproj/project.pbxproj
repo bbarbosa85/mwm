@@ -170,6 +170,7 @@
 		5E1A0C0B2D0000000000F004 /* ConfigurationPushRows.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E004 /* ConfigurationPushRows.m */; };
 		5E1A0C0B2D0000000000F0A2 /* ConfigurationScreenList.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E0A2 /* ConfigurationScreenList.m */; };
 		5E1A0C0B2D0000000000F0C2 /* ConfigurationAppList.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E0C2 /* ConfigurationAppList.m */; };
+		5E1A0C0B2D0000000000F0D2 /* ConfigurationListParts.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E0D2 /* ConfigurationListParts.m */; };
 		5E1A0C0B2D0000000000F006 /* MWMAlert.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E006 /* MWMAlert.m */; };
 		5E1A0C0B2D0000000000F008 /* MWMUpdateInstaller.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E008 /* MWMUpdateInstaller.m */; };
 		5E1A0C0B2D0000000000F009 /* TestMWMUpdateInstaller.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D0000000000E009 /* TestMWMUpdateInstaller.m */; };
@@ -498,6 +499,8 @@
 		5E1A0C0B2D0000000000E0A1 /* ConfigurationScreenList.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ConfigurationScreenList.h; sourceTree = "<group>"; };
 		5E1A0C0B2D0000000000E0A2 /* ConfigurationScreenList.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ConfigurationScreenList.m; sourceTree = "<group>"; };
 		5E1A0C0B2D0000000000E0C1 /* ConfigurationAppList.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ConfigurationAppList.h; sourceTree = "<group>"; };
+		5E1A0C0B2D0000000000E0D1 /* ConfigurationListParts.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ConfigurationListParts.h; sourceTree = "<group>"; };
+		5E1A0C0B2D0000000000E0D2 /* ConfigurationListParts.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ConfigurationListParts.m; sourceTree = "<group>"; };
 		5E1A0C0B2D0000000000E0C2 /* ConfigurationAppList.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ConfigurationAppList.m; sourceTree = "<group>"; };
 		5E1A0C0B2D0000000000E005 /* MWMAlert.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MWMAlert.h; sourceTree = "<group>"; };
 		5E1A0C0B2D0000000000E006 /* MWMAlert.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MWMAlert.m; sourceTree = "<group>"; };
@@ -979,6 +982,8 @@
 				5E1A0C0B2D0000000000E0A2 /* ConfigurationScreenList.m */,
 				5E1A0C0B2D0000000000E0C1 /* ConfigurationAppList.h */,
 				5E1A0C0B2D0000000000E0C2 /* ConfigurationAppList.m */,
+				5E1A0C0B2D0000000000E0D1 /* ConfigurationListParts.h */,
+				5E1A0C0B2D0000000000E0D2 /* ConfigurationListParts.m */,
 				5E1A0C0B2D00000000000636 /* ConfigurationActionView.m */,
 				5E1A0C0B2D0000000000E004 /* ConfigurationPushRows.m */,
 				5E1A0C0B2D00000000000740 /* ConfigurationShortcutEditorView.h */,
@@ -1244,6 +1249,7 @@
 				5E1A0C0B2D0000000000F004 /* ConfigurationPushRows.m in Sources */,
 				5E1A0C0B2D0000000000F0A2 /* ConfigurationScreenList.m in Sources */,
 				5E1A0C0B2D0000000000F0C2 /* ConfigurationAppList.m in Sources */,
+				5E1A0C0B2D0000000000F0D2 /* ConfigurationListParts.m in Sources */,
 				5E1A0C0B2D00000000000643 /* ConfigurationSettingsView.m in Sources */,
 				5E1A0C0B2D00000000000663 /* ConfigurationBlockView.m in Sources */,
 				5E1A0C0B2D00000000000667 /* ConfigurationDisplaysView.m in Sources */,

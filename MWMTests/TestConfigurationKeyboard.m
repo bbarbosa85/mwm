@@ -702,4 +702,27 @@ static NSString *const kConfig =
   XCTAssertEqualObjects(list.selected, @"zzz");
 }
 
+- (void)testReturnInTheSearchPicksTheFirstMatch {
+  ConfigurationAppList *list = [ConfigurationAppList listSelecting:@""];
+  list.apps = @[@{@"name": @"Calculator", @"path": @"/System/Applications/Calculator.app"}, @{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  __block NSString *chosen = nil;
+  list.onChoose = ^(NSString *name) { chosen = name; };
+  NSSearchField *search = (NSSearchField *)[self viewIn:list identifier:@"app-search"];
+  [search setStringValue:@"saf"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:search];
+  BOOL handled = [list control:search textView:nil doCommandBySelector:@selector(insertNewline:)];
+  XCTAssertTrue(handled);
+  XCTAssertEqualObjects(chosen, @"Safari");
+  XCTAssertEqualObjects(list.query, @"saf", @"the filter stays");
+}
+
+- (void)testTheInstalledApplicationsHaveNamesAndPaths {
+  NSArray *apps = [ConfigurationAppList installedApplications];
+  XCTAssertTrue([apps count] > 0);
+  for (NSDictionary *app in apps) {
+    XCTAssertTrue([app[@"name"] length] > 0);
+    XCTAssertTrue([app[@"path"] hasSuffix:@".app"]);
+  }
+}
+
 @end

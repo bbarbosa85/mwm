@@ -8,6 +8,7 @@
 //
 
 #import "ConfigurationAppList.h"
+#import "ConfigurationListParts.h"
 #import "MWMTheme.h"
 
 static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows = 6, kNoteHeight = 34;
@@ -29,13 +30,7 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
 - (void)drawRect:(NSRect)dirtyRect {
   NSColor *accent = [MWMTheme accent];
   NSRect bounds = self.bounds;
-  if (self.chosen) { [[MWMTheme tint:accent opacity:0.12] setFill]; NSRectFillUsingOperation(bounds, NSCompositingOperationSourceOver); }
-  if (!self.last) { [[MWMTheme stroke] setFill]; NSRectFillUsingOperation(NSMakeRect(0, NSHeight(bounds) - 1, NSWidth(bounds), 1), NSCompositingOperationSourceOver); }
-  NSRect dot = NSMakeRect(14, (NSHeight(bounds) - 14) / 2, 14, 14);
-  NSBezierPath *ring = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(dot, 0.75, 0.75)];
-  [ring setLineWidth:1.5];
-  [(self.chosen ? accent : [MWMTheme textTertiary]) setStroke]; [ring stroke];
-  if (self.chosen) { [accent setFill]; [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(dot, 4, 4)] fill]; }
+  ConfigurationDrawRadioRow(bounds, self.chosen, self.last);
   NSImage *image = nil;
   if (self.custom) {
     NSImage *symbol = [NSImage imageWithSystemSymbolName:@"pencil" accessibilityDescription:nil];
@@ -72,7 +67,7 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
 
 @interface ConfigurationAppList () <NSSearchFieldDelegate, NSTextFieldDelegate>
 @property (strong) NSSearchField *search;
-@property (strong) NSView *card;
+@property (strong) ConfigurationListCard *card;
 @property (strong) NSScrollView *scroll;
 @property (strong) NSView *document;
 @property (strong) NSMutableArray<AppRow *> *rows;
@@ -121,11 +116,7 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
     [_search setFont:[MWMTheme fontBody]];
     [_search setDelegate:self];
     [self addSubview:_search];
-    _card = [[AppFlippedView alloc] init];
-    [_card setWantsLayer:YES];
-    [_card.layer setCornerRadius:MWMRadiusM];
-    [_card.layer setMasksToBounds:YES];
-    [_card.layer setBorderWidth:1];
+    _card = [[ConfigurationListCard alloc] init];
     [self addSubview:_card];
     _scroll = [[NSScrollView alloc] initWithFrame:NSZeroRect];
     [_scroll setHasVerticalScroller:YES];
@@ -148,11 +139,6 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
 }
 
 - (BOOL)isFlipped { return YES; }
-- (void)viewDidChangeEffectiveAppearance {
-  [super viewDidChangeEffectiveAppearance];
-  [self.card.layer setBorderColor:[[MWMTheme stroke] CGColor]];
-  [self.card.layer setBackgroundColor:[[MWMTheme surface] CGColor]];
-}
 
 - (NSArray<NSDictionary *> *)matches {
   if ([self.query length] == 0) return self.apps;
@@ -244,8 +230,6 @@ static const CGFloat kRowHeight = 38, kSearchHeight = 28, kGap = 6, kVisibleRows
     self.customField = nil;
   }
   [self.note setHidden:!self.customMode];
-  [self.card.layer setBorderColor:[[MWMTheme stroke] CGColor]];
-  [self.card.layer setBackgroundColor:[[MWMTheme surface] CGColor]];
   [self invalidateIntrinsicContentSize];
   [self setNeedsLayout:YES];
   [self layoutSubtreeIfNeeded];

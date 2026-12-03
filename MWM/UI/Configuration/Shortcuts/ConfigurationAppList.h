@@ -26,6 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
 // The custom name was typed: no rebuild, so the field keeps focus.
 @property (copy, nullable) void (^onType)(NSString *name);
 + (NSArray<NSDictionary *> *)installedApplications;
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)selector;
 + (instancetype)listSelecting:(NSString *)selected;
 @end
 

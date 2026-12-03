@@ -9,6 +9,7 @@
 
 #import "ConfigurationScreenList.h"
 #import "MWMDisplays.h"
+#import "ConfigurationListParts.h"
 #import "MWMTheme.h"
 
 static const CGFloat kRowHeight = 38, kLinkHeight = 28;
@@ -39,14 +40,7 @@ typedef NS_ENUM(NSInteger, ScreenRowStyle) { ScreenRowChoice, ScreenRowLink };
     [self.line1 drawAtPoint:NSMakePoint(2, (NSHeight(bounds) - size.height) / 2) withAttributes:attrs];
     return;
   }
-  if (self.chosen) { [[MWMTheme tint:accent opacity:0.12] setFill]; NSRectFillUsingOperation(bounds, NSCompositingOperationSourceOver); }
-  if (!self.last) { [[MWMTheme stroke] setFill]; NSRectFillUsingOperation(NSMakeRect(0, NSHeight(bounds) - 1, NSWidth(bounds), 1), NSCompositingOperationSourceOver); }
-  // The radio button.
-  NSRect dot = NSMakeRect(14, (NSHeight(bounds) - 14) / 2, 14, 14);
-  NSBezierPath *ring = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(dot, 0.75, 0.75)];
-  [ring setLineWidth:1.5];
-  [(self.chosen ? accent : [MWMTheme textTertiary]) setStroke]; [ring stroke];
-  if (self.chosen) { [accent setFill]; [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(dot, 4, 4)] fill]; }
+  ConfigurationDrawRadioRow(bounds, self.chosen, self.last);
   // The icon.
   NSColor *iconColor = self.chosen ? accent : [MWMTheme textSecondary];
   if (self.symbol != nil) {
@@ -72,15 +66,9 @@ typedef NS_ENUM(NSInteger, ScreenRowStyle) { ScreenRowChoice, ScreenRowLink };
 }
 @end
 
-@interface ScreenListCard : NSView
-@end
-@implementation ScreenListCard
-- (BOOL)isFlipped { return YES; }
-@end
-
 @interface ConfigurationScreenList ()
 @property (strong) NSMutableArray<ScreenRow *> *rows;
-@property (strong) NSView *card;
+@property (strong) ConfigurationListCard *card;
 @property (strong) ScreenRow *link;
 @end
 
@@ -102,11 +90,7 @@ typedef NS_ENUM(NSInteger, ScreenRowStyle) { ScreenRowChoice, ScreenRowLink };
     _extras = @[];
     _showsCurrent = YES;
     _rows = [NSMutableArray array];
-    _card = [[ScreenListCard alloc] init];
-    [_card setWantsLayer:YES];
-    [_card.layer setCornerRadius:MWMRadiusM];
-    [_card.layer setMasksToBounds:YES];
-    [_card.layer setBorderWidth:1];
+    _card = [[ConfigurationListCard alloc] init];
     [self addSubview:_card];
     [[self.widthAnchor constraintGreaterThanOrEqualToConstant:300] setActive:YES];
   }
@@ -117,8 +101,6 @@ typedef NS_ENUM(NSInteger, ScreenRowStyle) { ScreenRowChoice, ScreenRowLink };
 - (BOOL)wantsUpdateLayer { return NO; }
 - (void)viewDidChangeEffectiveAppearance {
   [super viewDidChangeEffectiveAppearance];
-  [self.card.layer setBorderColor:[[MWMTheme stroke] CGColor]];
-  [self.card.layer setBackgroundColor:[[MWMTheme surface] CGColor]];
 }
 
 - (NSSize)intrinsicContentSize {
@@ -201,8 +183,6 @@ typedef NS_ENUM(NSInteger, ScreenRowStyle) { ScreenRowChoice, ScreenRowLink };
   [self.link setAccessibilityLabel:@"Manage displays"];
   [self.link setTranslatesAutoresizingMaskIntoConstraints:YES];
   [self addSubview:self.link];
-  [self.card.layer setBorderColor:[[MWMTheme stroke] CGColor]];
-  [self.card.layer setBackgroundColor:[[MWMTheme surface] CGColor]];
   [self invalidateIntrinsicContentSize];
   [self setNeedsLayout:YES];
 }
