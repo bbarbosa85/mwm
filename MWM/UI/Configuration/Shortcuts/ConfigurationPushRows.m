@@ -18,6 +18,7 @@
 
 #import "ConfigurationPushRows.h"
 #import "MWMTheme.h"
+#import "ConfigurationScreenList.h"
 #import "MWMComponents.h"
 #import "ConfigurationBlockView.h"
 
@@ -51,18 +52,18 @@ static NSArray<NSString *> *UnitTitles(void) { return @[@"%", @"px", @"1 of N"];
 
 + (NSString *)manageDisplaysMarker { return @"@manage-displays"; }
 
-+ (instancetype)rowsForOptions:(MWMPushOptions *)options direction:(NSString *)direction screenTitles:(NSArray<NSString *> *)titles screenValues:(NSArray<NSString *> *)values
++ (instancetype)rowsForOptions:(MWMPushOptions *)options direction:(NSString *)direction screens:(NSArray<NSDictionary *> *)screens
                        onChange:(void (^)(MWMPushOptions *))onChange onManageDisplays:(void (^)(void))onManageDisplays {
   ConfigurationPushRows *builder = [[ConfigurationPushRows alloc] init];
   builder.options = [options copy];
   builder.direction = direction;
   builder.onChange = onChange;
   builder.onManageDisplays = onManageDisplays;
-  builder.rows = [builder buildRowsWithScreenTitles:titles values:values];
+  builder.rows = [builder buildRowsWithScreens:screens];
   return builder;
 }
 
-- (NSArray<NSDictionary *> *)buildRowsWithScreenTitles:(NSArray<NSString *> *)screenTitles values:(NSArray<NSString *> *)screenValues {
+- (NSArray<NSDictionary *> *)buildRowsWithScreens:(NSArray<NSDictionary *> *)screens {
   NSMutableArray *rows = [NSMutableArray array];
   MWMPushOptions *options = self.options;
   // The style as cards: what the window keeps or becomes, with an icon for each.
@@ -99,14 +100,15 @@ static NSArray<NSString *> *UnitTitles(void) { return @[@"%", @"px", @"1 of N"];
     [column setSpacing:6];
     [rows addObject:@{@"label": @"Thickness", @"identifier": @"row-thickness", @"views": @[column]}];
   }
-  NSMutableArray *titles = [NSMutableArray arrayWithObject:@"Current screen"], *values = [NSMutableArray arrayWithObject:@""];
-  [titles addObjectsFromArray:screenTitles];
-  [values addObjectsFromArray:screenValues];
-  NSPopUpButton *screenPopup = [self popupWithTitles:titles values:values selected:options.screen action:@selector(screenChanged:) identifier:@"push-screen"];
-  [[screenPopup menu] addItem:[NSMenuItem separatorItem]];
-  [screenPopup addItemWithTitle:@"Manage displays…"];
-  [[screenPopup lastItem] setRepresentedObject:[ConfigurationPushRows manageDisplaysMarker]];
-  [rows addObject:@{@"label": @"On screen", @"identifier": @"row-screen", @"views": @[screenPopup]}];
+  ConfigurationScreenList *map = [ConfigurationScreenList listWithScreens:screens selected:options.screen ?: @""];
+  map.onChoose = ^(NSString *value) {
+    ConfigurationPushRows *strongSelf = weakSelf;
+    if (strongSelf == nil || [value isEqualToString:strongSelf.options.screen ?: @""]) return;
+    strongSelf.options.screen = value;
+    [strongSelf changed];
+  };
+  map.onManage = ^{ if (weakSelf.onManageDisplays) weakSelf.onManageDisplays(); };
+  [rows addObject:@{@"label": @"Display", @"identifier": @"row-screen", @"views": @[map]}];
   [rows addObject:@{@"label": @"Result", @"identifier": @"row-result", @"views": @[[self resultView]]}];
   return rows;
 }

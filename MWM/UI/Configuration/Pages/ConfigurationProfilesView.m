@@ -21,6 +21,28 @@
 #import "MWMLegacyMigration.h"
 #import "MWMTheme.h"
 
+// A square button with a filled background and one icon: Duplicate, Rename, Delete.
+@interface ProfileIconButton : NSButton
+@property (copy) NSString *symbol;
+@property (assign) BOOL destructive;
+@end
+
+@implementation ProfileIconButton
+- (NSSize)intrinsicContentSize { return NSMakeSize(34, 34); }
+- (BOOL)isFlipped { return YES; }
+- (void)drawRect:(NSRect)dirtyRect {
+  NSRect bounds = self.bounds;
+  [[MWMTheme surfaceStrong] setFill];
+  [[NSBezierPath bezierPathWithRoundedRect:bounds xRadius:8 yRadius:8] fill];
+  NSColor *color = self.destructive ? [MWMTheme danger] : [MWMTheme textPrimary];
+  NSImage *image = [NSImage imageWithSystemSymbolName:self.symbol accessibilityDescription:nil];
+  NSImageSymbolConfiguration *config = [[NSImageSymbolConfiguration configurationWithPointSize:14 weight:NSFontWeightRegular] configurationByApplyingConfiguration:[NSImageSymbolConfiguration configurationWithPaletteColors:@[color]]];
+  image = [image imageWithSymbolConfiguration:config];
+  NSSize size = [image size];
+  [image drawInRect:NSMakeRect((NSWidth(bounds) - size.width) / 2, (NSHeight(bounds) - size.height) / 2, size.width, size.height) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:self.enabled ? 1 : 0.35 respectFlipped:YES hints:nil];
+}
+@end
+
 @interface ConfigurationProfilesView () <NSTextFieldDelegate>
 @property (strong) NSStackView *rows;
 @property (strong) NSTextField *nameField;
@@ -53,12 +75,17 @@
 
 #pragma mark - Page
 
-- (NSButton *)iconButton:(NSString *)symbol tip:(NSString *)tip identifier:(NSString *)identifier action:(SEL)action enabled:(BOOL)enabled {
-  NSButton *button = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:tip] target:self action:action];
+- (NSButton *)iconButton:(NSString *)symbol tip:(NSString *)tip identifier:(NSString *)identifier action:(SEL)action enabled:(BOOL)enabled destructive:(BOOL)destructive {
+  ProfileIconButton *button = [[ProfileIconButton alloc] initWithFrame:NSZeroRect];
   [button setBordered:NO];
-  [button setContentTintColor:[MWMTheme textSecondary]];
+  [button setTitle:@""];
+  button.symbol = symbol;
+  button.destructive = destructive;
+  [button setTarget:self];
+  [button setAction:action];
   [button setIdentifier:identifier];
   [button setToolTip:tip];
+  [button setAccessibilityLabel:tip];
   [button setEnabled:enabled];
   return button;
 }
@@ -76,23 +103,6 @@
     [pending setIdentifier:@"profile-pending"];
     [top addObject:pending];
   }
-  [top addObject:[MWMComponents spacer]];
-  if (active) {
-    // The running profile says so where the button is for the others.
-    MWMChipView *chip = [MWMChipView chipWithText:@"● Active" color:[MWMTheme success]];
-    [chip setIdentifier:@"profile-active"];
-    [top addObject:chip];
-  } else {
-    NSButton *activate = [MWMComponents accentButtonWithTitle:@"Activate" symbol:nil target:self action:@selector(activatePressed:)];
-    [activate setAttributedTitle:[[NSAttributedString alloc] initWithString:@"Activate" attributes:@{NSFontAttributeName: [MWMTheme fontBodyStrong], NSForegroundColorAttributeName: [NSColor whiteColor]}]];
-    [activate setIdentifier:[@"activate-" stringByAppendingString:name]];
-    [activate setToolTip:[NSString stringWithFormat:@"Switch to “%@” and restart MWM", name]];
-    [[activate.heightAnchor constraintEqualToConstant:30] setActive:YES];
-    [[activate.widthAnchor constraintGreaterThanOrEqualToConstant:100] setActive:YES];
-    [top addObject:activate];
-  }
-  NSButton *more = [self iconButton:@"ellipsis" tip:@"Duplicate, rename or delete" identifier:[@"more-" stringByAppendingString:name] action:@selector(morePressed:) enabled:YES];
-  [top addObject:more];
   NSStackView *header = [NSStackView stackViewWithViews:top];
   [header setSpacing:MWMSpacingM];
   [header setAlignment:NSLayoutAttributeCenterY];
@@ -103,16 +113,46 @@
   NSString *file = [[MWMProfiles pathForName:name] lastPathComponent];
   NSTextField *detail = [MWMComponents secondaryLabel:date ? [NSString stringWithFormat:@"%@ · edited %@", file, [formatter stringFromDate:date]] : file];
   [detail setIdentifier:@"profile-file"];
+  NSStackView *info = [NSStackView stackViewWithViews:@[header, detail]];
+  [info setOrientation:NSUserInterfaceLayoutOrientationVertical];
+  [info setAlignment:NSLayoutAttributeLeading];
+  [info setSpacing:MWMSpacingS];
 
-  NSStackView *column = [NSStackView stackViewWithViews:@[header, detail]];
-  [column setOrientation:NSUserInterfaceLayoutOrientationVertical];
-  [column setAlignment:NSLayoutAttributeLeading];
-  [column setSpacing:MWMSpacingS];
-  [[header.widthAnchor constraintEqualToAnchor:column.widthAnchor] setActive:YES];
+  // The actions are a column of their own, centered on the card.
+  NSMutableArray *actions = [NSMutableArray array];
+  if (active) {
+    // The running profile says so where the button is for the others.
+    MWMChipView *chip = [MWMChipView chipWithText:@"● Active" color:[MWMTheme success]];
+    [chip setIdentifier:@"profile-active"];
+    [actions addObject:chip];
+  } else {
+    NSButton *activate = [MWMComponents accentButtonWithTitle:@"Activate" symbol:nil target:self action:@selector(activatePressed:)];
+    [activate setAttributedTitle:[[NSAttributedString alloc] initWithString:@"Activate" attributes:@{NSFontAttributeName: [MWMTheme fontBodyStrong], NSForegroundColorAttributeName: [NSColor whiteColor]}]];
+    [activate setIdentifier:[@"activate-" stringByAppendingString:name]];
+    [activate setToolTip:[NSString stringWithFormat:@"Switch to “%@” and restart MWM", name]];
+    [[activate.heightAnchor constraintEqualToConstant:34] setActive:YES];
+    [[activate.widthAnchor constraintGreaterThanOrEqualToConstant:100] setActive:YES];
+    [actions addObject:activate];
+  }
+  BOOL canDelete = !active && !editing && !only;   // the running one, the one open in the window and the last one stay
+  NSString *deleteTip = active ? @"The active profile can't be deleted" : (editing ? @"This profile is open in the window" : (only ? @"The last profile can't be deleted" : @"Delete"));
+  [actions addObject:[self iconButton:@"doc.on.doc" tip:@"Duplicate" identifier:[@"duplicate-" stringByAppendingString:name] action:@selector(duplicatePressed:) enabled:YES destructive:NO]];
+  [actions addObject:[self iconButton:@"pencil" tip:@"Rename…" identifier:[@"rename-" stringByAppendingString:name] action:@selector(renamePressed:) enabled:YES destructive:NO]];
+  [actions addObject:[self iconButton:@"trash" tip:deleteTip identifier:[@"delete-" stringByAppendingString:name] action:@selector(deletePressed:) enabled:canDelete destructive:YES]];
+  NSStackView *buttons = [NSStackView stackViewWithViews:actions];
+  [buttons setSpacing:MWMSpacingS];
+  [buttons setAlignment:NSLayoutAttributeCenterY];
+  [buttons setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+  NSView *spacer = [MWMComponents spacer];
+  NSStackView *row = [NSStackView stackViewWithViews:@[info, spacer, buttons]];
+  [row setOrientation:NSUserInterfaceLayoutOrientationHorizontal];
+  [row setSpacing:MWMSpacingM];
+  [row setAlignment:NSLayoutAttributeCenterY];
   NSView *card = [MWMComponents card];
   [card setIdentifier:[@"profile-" stringByAppendingString:name]];
-  [card addSubview:column];
-  [MWMComponents pinView:column toEdgesOf:card insets:NSEdgeInsetsMake(MWMSpacingL, MWMSpacingL, MWMSpacingL, MWMSpacingL)];
+  [card addSubview:row];
+  [MWMComponents pinView:row toEdgesOf:card insets:NSEdgeInsetsMake(MWMSpacingL, MWMSpacingL, MWMSpacingL, MWMSpacingL)];
   return card;
 }
 
@@ -259,6 +299,13 @@
   }
   NSArray *names = [MWMProfiles names];
   NSString *active = [MWMProfiles activeName];
+  NSTextField *count = [MWMComponents secondaryLabel:[names count] == 1 ? @"1 profile" : [NSString stringWithFormat:@"%lu profiles", (unsigned long)[names count]]];
+  [count setIdentifier:@"profile-count"];
+  NSButton *addButton = [MWMComponents secondaryButtonWithTitle:@"Add profile" symbol:@"plus" target:self action:@selector(addPressed:)];
+  [addButton setIdentifier:@"profile-add"];
+  NSStackView *head = [NSStackView stackViewWithViews:@[count, [MWMComponents spacer], addButton]];
+  [head setAlignment:NSLayoutAttributeCenterY];
+  add(head);
   if ([names count] == 0) {
     NSTextField *none = [MWMComponents wrappingLabelWithText:@"No profile has been saved yet. Make a change in Settings and save it, or add one below." size:13 color:[MWMTheme textSecondary] weight:NSFontWeightRegular];
     [none setIdentifier:@"profile-empty"];
@@ -270,9 +317,6 @@
     [error setIdentifier:@"profile-problem"];
     add(error);
   }
-  NSButton *addButton = [MWMComponents secondaryButtonWithTitle:@"Add profile" symbol:@"plus" target:self action:@selector(addPressed:)];
-  [addButton setIdentifier:@"profile-add"];
-  [self.rows addArrangedSubview:addButton];
 }
 
 #pragma mark - Asking
@@ -306,37 +350,21 @@
 
 - (void)activatePressed:(NSButton *)sender { [self.delegate profilesView:self activateProfileNamed:[self nameFromSender:sender prefix:@"activate-"]]; }
 
-// The ··· menu of a card: the actions that aren't the point of the card.
-- (NSMenu *)menuForProfileNamed:(NSString *)name {
-  BOOL active = [name caseInsensitiveCompare:[MWMProfiles activeName]] == NSOrderedSame;
-  BOOL editing = [name caseInsensitiveCompare:[self editing]] == NSOrderedSame;
-  BOOL only = [[MWMProfiles names] count] == 1;
-  NSMenu *menu = [[NSMenu alloc] initWithTitle:name];
-  NSMenuItem *duplicate = [menu addItemWithTitle:@"Duplicate" action:@selector(duplicateChosen:) keyEquivalent:@""];
-  NSMenuItem *rename = [menu addItemWithTitle:@"Rename…" action:@selector(renameChosen:) keyEquivalent:@""];
-  [menu addItem:[NSMenuItem separatorItem]];
-  NSMenuItem *delete = [menu addItemWithTitle:@"Delete" action:@selector(deleteChosen:) keyEquivalent:@""];
-  for (NSMenuItem *item in @[duplicate, rename, delete]) { [item setTarget:self]; [item setRepresentedObject:name]; }
-  [delete setEnabled:!active && !editing && !only];   // the running one, the one open in the window and the last one stay
-  if (active) [delete setToolTip:@"The active profile can't be deleted"];
-  else if (editing) [delete setToolTip:@"This profile is open in the window"];
-  return menu;
+- (void)duplicatePressed:(NSButton *)sender { [self beginDraftDuplicating:[self nameFromSender:sender prefix:@"duplicate-"] fromCard:YES]; }
+
+- (void)renamePressed:(NSButton *)sender {
+  NSString *name = [self nameFromSender:sender prefix:@"rename-"];
+  NSString *newName = [self askFor:[NSString stringWithFormat:@"Rename “%@”", name] detail:@"The file is renamed to match." suggested:name button:@"Rename"];
+  if (newName != nil) [self renameNamed:name to:newName];
 }
 
-- (void)morePressed:(NSButton *)sender {
-  NSMenu *menu = [self menuForProfileNamed:[self nameFromSender:sender prefix:@"more-"]];
-  [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, NSHeight(sender.bounds) + 4) inView:sender];
-}
-
-- (void)duplicateChosen:(NSMenuItem *)item { [self beginDraftDuplicating:item.representedObject fromCard:YES]; }
+- (void)deletePressed:(NSButton *)sender { [self deleteNamed:[self nameFromSender:sender prefix:@"delete-"]]; }
 
 - (void)renameChosen:(NSMenuItem *)item {
   NSString *name = item.representedObject;
   NSString *newName = [self askFor:[NSString stringWithFormat:@"Rename “%@”", name] detail:@"The file is renamed to match." suggested:name button:@"Rename"];
   if (newName != nil) [self renameNamed:name to:newName];
 }
-
-- (void)deleteChosen:(NSMenuItem *)item { [self deleteNamed:item.representedObject]; }
 
 - (void)addPressed:(id)sender { [self beginAdd]; }
 - (void)backPressed:(id)sender { [self goBack]; }

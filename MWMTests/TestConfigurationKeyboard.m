@@ -21,6 +21,7 @@
 #import "ConfigurationKeyboardMapView.h"
 #import "ConfigurationMacKeyboard.h"
 #import "ConfigurationShortcutEditorView.h"
+#import "ConfigurationAppList.h"
 #import "MWMConfigDocument.h"
 #import "MWMDisplays.h"
 #import "MWMShortcutIndex.h"
@@ -287,6 +288,16 @@ static NSString *const kConfig =
   XCTAssertNotNil([self cardFor:MWMActionKindResize in:editor], @"a chosen lesser action gets its card too");
 }
 
+// The row of the list whose identifier has this word in it.
+- (NSButton *)screenTileContaining:(NSString *)word in:(NSView *)root {
+  if ([[root identifier] hasPrefix:@"screen-"] && [[root identifier] containsString:word] && [root isKindOfClass:[NSButton class]]) return (NSButton *)root;
+  for (NSView *sub in [root subviews]) {
+    NSButton *found = [self screenTileContaining:word in:sub];
+    if (found != nil) return found;
+  }
+  return nil;
+}
+
 - (void)testEveryConnectedDisplayIsAnOptionAndGetsANameWhenSaved {
   [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:0 y:0],
                                       [MWMDisplay displayNamed:@"Odyssey" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
@@ -297,13 +308,15 @@ static NSString *const kConfig =
   [editor startNewWithGroup:nil keyName:nil];
   [editor selectKind:MWMActionKindThrow];
   [self settle];
-  NSPopUpButton *screen = [self popupIn:[self viewIn:editor identifier:@"row-throw"]];
-  NSArray *titles = [screen itemTitles];
-  XCTAssertTrue([titles containsObject:@"Built-in · 1512x982 (new)"], @"%@", titles);
-  XCTAssertTrue([titles containsObject:@"Odyssey · 5120x1440 (new)"], @"%@", titles);
-  XCTAssertEqualObjects([titles lastObject], @"Manage displays…");
-  [screen selectItemWithTitle:@"Odyssey · 5120x1440 (new)"];
-  [NSApp sendAction:[screen action] to:[screen target] from:screen];
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"throw picks its display from the list too");
+  XCTAssertNil([self viewIn:editor identifier:@"screen-current"], @"a throw has to go to another screen");
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-next"]);
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-previous"]);
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-manage"]);
+  NSButton *odyssey = [self screenTileContaining:@"odyssey" in:editor];
+  XCTAssertNotNil(odyssey, @"every connected display is a row");
+  XCTAssertNotNil([self screenTileContaining:@"built-in" in:editor]);
+  [odyssey performClick:nil];
   [self settle];
   [editor useKeyName:@"t" modifierNames:@[@"ctrl"] groupName:nil];
   [editor save];
@@ -311,7 +324,7 @@ static NSString *const kConfig =
   XCTAssertTrue([[[doc.bindings lastObject] action] containsString:@"${"], @"%@", [[doc.bindings lastObject] action]);
 }
 
-- (void)testMoveToSlotPicksTheDisplayOnADeskMap {
+- (void)testMoveToSlotPicksTheDisplayFromAList {
   [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:0 y:0],
                                       [MWMDisplay displayNamed:@"Odyssey" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
   [self addTeardownBlock:^{ [MWMDisplays setConnectedOverride:nil]; }];
@@ -320,7 +333,7 @@ static NSString *const kConfig =
   [editor startNewWithGroup:nil keyName:nil];
   [editor selectKind:MWMActionKindMove];
   [self settle];
-  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"a map instead of a drop-down");
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"], @"a list instead of a drop-down");
   XCTAssertNil([self popupIn:[self viewIn:editor identifier:@"row-screen"]]);
   NSView *current = [self viewIn:editor identifier:@"screen-current"];
   XCTAssertNotNil(current);
@@ -341,6 +354,28 @@ static NSString *const kConfig =
   [(NSButton *)[self viewIn:editor identifier:@"screen-current"] performClick:nil];
   [self settle];
   XCTAssertEqualObjects(editor.draftAction.b, @"", @"back to the current screen");
+}
+
+- (void)testPushPicksItsDisplayFromTheListToo {
+  [MWMDisplays setConnectedOverride:@[[MWMDisplay displayNamed:@"Built-in" width:1512 height:982 builtIn:YES x:0 y:0],
+                                      [MWMDisplay displayNamed:@"Odyssey" width:5120 height:1440 builtIn:NO x:1512 y:0]]];
+  [self addTeardownBlock:^{ [MWMDisplays setConnectedOverride:nil]; }];
+  MWMConfigDocument *doc;
+  ConfigurationShortcutEditorView *editor = [self editorWith:&doc];
+  [editor startNewWithGroup:nil keyName:nil];
+  [editor selectKind:MWMActionKindPush];
+  [self settle];
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-map"]);
+  XCTAssertNotNil([self viewIn:editor identifier:@"screen-current"], @"a push can stay on the current screen");
+  XCTAssertNil([self viewIn:editor identifier:@"screen-next"]);
+  NSButton *odyssey = [self screenTileContaining:@"odyssey" in:editor];
+  XCTAssertNotNil(odyssey);
+  [odyssey performClick:nil];
+  [self settle];
+  XCTAssertTrue([editor.draftAction.b containsString:@"${"], @"the screen is written as its name: %@", editor.draftAction.b);
+  [(NSButton *)[self viewIn:editor identifier:@"screen-current"] performClick:nil];
+  [self settle];
+  XCTAssertFalse([editor.draftAction.b containsString:@"${"], @"back to the current screen: %@", editor.draftAction.b);
 }
 
 - (void)testThrowOffersTheWindowSizeAsCards {
@@ -589,6 +624,105 @@ static NSString *const kConfig =
   editor.draftAction.a = @"work";
   [editor save];
   XCTAssertEqualObjects([[doc.bindings lastObject] action], @"activate-snapshot work");
+}
+
+- (void)testFocusAppPicksFromAListWithIconsAndAFilter {
+  MWMConfigDocument *doc;
+  ConfigurationShortcutEditorView *editor = [self editorWith:&doc];
+  [editor startNewWithGroup:nil keyName:nil];
+  [editor selectKind:MWMActionKindFocusApp];
+  [self settle];
+  ConfigurationAppList *list = (ConfigurationAppList *)[self viewIn:editor identifier:@"app-list"];
+  XCTAssertNotNil(list, @"a list instead of a combo box");
+  list.apps = @[@{@"name": @"Calculator", @"path": @"/System/Applications/Calculator.app"}, @{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  XCTAssertNotNil([self viewIn:list identifier:@"app-search"]);
+  XCTAssertNotNil([self viewIn:list identifier:@"app-custom"], @"the last row is the custom name");
+  XCTAssertNotNil([self viewIn:list identifier:@"app-Safari"]);
+  NSSearchField *search = (NSSearchField *)[self viewIn:list identifier:@"app-search"];
+  [search setStringValue:@"calc"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:search];
+  XCTAssertNil([self viewIn:list identifier:@"app-Safari"], @"the filter narrows the list");
+  XCTAssertNotNil([self viewIn:list identifier:@"app-Calculator"]);
+  XCTAssertNotNil([self viewIn:list identifier:@"app-custom"], @"the custom row stays");
+  [(NSButton *)[self viewIn:list identifier:@"app-Calculator"] performClick:nil];
+  [self settle];
+  XCTAssertEqualObjects(editor.draftAction.a, @"Calculator");
+  ConfigurationAppList *again = (ConfigurationAppList *)[self viewIn:editor identifier:@"app-list"];
+  XCTAssertEqualObjects(again.query, @"calc", @"the filter stays after choosing");
+}
+
+- (void)testFocusAppCustomNameTurnsTheLastRowIntoAField {
+  MWMConfigDocument *doc;
+  ConfigurationShortcutEditorView *editor = [self editorWith:&doc];
+  [editor startNewWithGroup:nil keyName:nil];
+  [editor selectKind:MWMActionKindFocusApp];
+  [self settle];
+  ConfigurationAppList *list = (ConfigurationAppList *)[self viewIn:editor identifier:@"app-list"];
+  list.apps = @[@{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  XCTAssertFalse(list.customMode);
+  [(NSButton *)[self viewIn:list identifier:@"app-custom"] performClick:nil];
+  XCTAssertTrue(list.customMode);
+  NSTextField *field = (NSTextField *)[self viewIn:list identifier:@"app-custom-field"];
+  XCTAssertNotNil(field);
+  XCTAssertFalse([self viewIn:list identifier:@"app-search"].hidden, @"the filter stays");
+  [field setStringValue:@"My App"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:field];
+  XCTAssertEqualObjects(editor.draftAction.a, @"My App");
+  [(NSButton *)[self viewIn:list identifier:@"app-custom-clear"] performClick:nil];
+  XCTAssertEqualObjects(editor.draftAction.a, @"", @"the clear button resets the name");
+  XCTAssertTrue(list.customMode);
+  [field setStringValue:@"My App"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:field];
+  XCTAssertNotNil([self viewIn:list identifier:@"app-custom-field"], @"typing keeps the field");
+  [(NSButton *)[self viewIn:list identifier:@"app-Safari"] performClick:nil];
+  XCTAssertFalse(list.customMode, @"an app goes back to the list");
+  [self settle];
+  XCTAssertEqualObjects(editor.draftAction.a, @"Safari");
+}
+
+- (void)testAnUnknownSavedAppOpensOnTheCustomRow {
+  ConfigurationAppList *list = [ConfigurationAppList listSelecting:@""];
+  list.apps = @[@{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  [list setSelected:@"Some Tool"];
+  XCTAssertTrue(list.customMode);
+  NSTextField *field = (NSTextField *)[self viewIn:list identifier:@"app-custom-field"];
+  XCTAssertEqualObjects([field stringValue], @"Some Tool");
+  [list setSelected:@"Safari"];
+  XCTAssertFalse(list.customMode);
+}
+
+- (void)testFilterWithNoMatchOffersTheTextAsACustomName {
+  ConfigurationAppList *list = [ConfigurationAppList listSelecting:@""];
+  list.apps = @[@{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  NSSearchField *search = (NSSearchField *)[self viewIn:list identifier:@"app-search"];
+  [search setStringValue:@"zzz"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:search];
+  [(NSButton *)[self viewIn:list identifier:@"app-custom"] performClick:nil];
+  XCTAssertTrue(list.customMode);
+  XCTAssertEqualObjects(list.selected, @"zzz");
+}
+
+- (void)testReturnInTheSearchPicksTheFirstMatch {
+  ConfigurationAppList *list = [ConfigurationAppList listSelecting:@""];
+  list.apps = @[@{@"name": @"Calculator", @"path": @"/System/Applications/Calculator.app"}, @{@"name": @"Safari", @"path": @"/Applications/Safari.app"}];
+  __block NSString *chosen = nil;
+  list.onChoose = ^(NSString *name) { chosen = name; };
+  NSSearchField *search = (NSSearchField *)[self viewIn:list identifier:@"app-search"];
+  [search setStringValue:@"saf"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:NSControlTextDidChangeNotification object:search];
+  BOOL handled = [list control:search textView:nil doCommandBySelector:@selector(insertNewline:)];
+  XCTAssertTrue(handled);
+  XCTAssertEqualObjects(chosen, @"Safari");
+  XCTAssertEqualObjects(list.query, @"saf", @"the filter stays");
+}
+
+- (void)testTheInstalledApplicationsHaveNamesAndPaths {
+  NSArray *apps = [ConfigurationAppList installedApplications];
+  XCTAssertTrue([apps count] > 0);
+  for (NSDictionary *app in apps) {
+    XCTAssertTrue([app[@"name"] length] > 0);
+    XCTAssertTrue([app[@"path"] hasSuffix:@".app"]);
+  }
 }
 
 @end

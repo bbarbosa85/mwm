@@ -80,8 +80,8 @@
   XCTAssertTrue([self deleteItemForProfile:@"desk" in:page].enabled);
 }
 
-- (NSMenuItem *)deleteItemForProfile:(NSString *)name in:(ConfigurationProfilesView *)page {
-  return [[page menuForProfileNamed:name] itemWithTitle:@"Delete"];
+- (NSButton *)deleteItemForProfile:(NSString *)name in:(ConfigurationProfilesView *)page {
+  return (NSButton *)[self viewIn:page identifier:[@"delete-" stringByAppendingString:name]];
 }
 
 - (void)testTheOnlyProfileCantBeDeleted {
@@ -97,12 +97,14 @@
   XCTAssertEqualObjects(self.switchedTo, @"desk");
 }
 
-- (void)testTheCardsOtherActionsAreInAMenu {
+- (void)testTheCardsActionsAreIconButtonsNextToActivate {
   [self make:@"default"];
   [self make:@"desk"];
   ConfigurationProfilesView *page = [self page];
-  XCTAssertNotNil([self viewIn:page identifier:@"more-desk"]);
-  XCTAssertEqualObjects([[[page menuForProfileNamed:@"desk"] itemArray] valueForKey:@"title"], (@[@"Duplicate", @"Rename…", @"", @"Delete"]));
+  for (NSString *prefix in @[@"activate-", @"duplicate-", @"rename-", @"delete-"]) XCTAssertNotNil([self viewIn:page identifier:[prefix stringByAppendingString:@"desk"]], @"%@", prefix);
+  XCTAssertNotNil([self viewIn:page identifier:@"profile-add"]);
+  NSTextField *count = (NSTextField *)[self viewIn:page identifier:@"profile-count"];
+  XCTAssertEqualObjects([count stringValue], @"2 profiles");
 }
 
 - (void)testAProfileChosenButNotAppliedIsMarkedAndCantBeDeleted {
@@ -164,8 +166,7 @@
   [self make:@"default"];
   [self make:@"desk"];
   ConfigurationProfilesView *page = [self page];
-  NSMenuItem *duplicate = [[page menuForProfileNamed:@"desk"] itemWithTitle:@"Duplicate"];
-  [NSApp sendAction:duplicate.action to:duplicate.target from:duplicate];
+  [(NSButton *)[self viewIn:page identifier:@"duplicate-desk"] performClick:nil];
   XCTAssertEqual(page.mode, ConfigurationProfilesModeName);
   XCTAssertEqualObjects([page.nameField stringValue], @"desk copy");
   [page goBack];

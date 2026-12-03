@@ -51,8 +51,6 @@ typedef NS_ENUM(NSInteger, ConfigurationProfilesMode) {
 @property (copy, nullable, nonatomic) NSString *editingName;
 
 - (void)reload;
-// What a card's ··· menu offers (Duplicate, Rename, Delete).
-- (NSMenu *)menuForProfileNamed:(NSString *)name;
 @property (readonly) ConfigurationProfilesMode mode;
 // What the profile being added would be, and where it comes from.
 @property (readonly, copy, nullable) NSString *draftFrom;

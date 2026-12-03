@@ -27,9 +27,9 @@ NS_ASSUME_NONNULL_BEGIN
 @interface ConfigurationPushRows : NSObject
 @property (readonly) NSArray<NSDictionary *> *rows;
 // onChange gets the options as they are after the user changed something.
-// The screens are offered after "Current screen": a title and the value each one writes, then "Manage displays…",
-// which calls onManageDisplays.
-+ (instancetype)rowsForOptions:(MWMPushOptions *)options direction:(NSString *)direction screenTitles:(NSArray<NSString *> *)titles screenValues:(NSArray<NSString *> *)values
+// The screens are drawn on a map (see ConfigurationScreenList): each is {value, title, display, isNew}, with Current screen
+// and "Manage displays…", which calls onManageDisplays.
++ (instancetype)rowsForOptions:(MWMPushOptions *)options direction:(NSString *)direction screens:(NSArray<NSDictionary *> *)screens
                        onChange:(void (^)(MWMPushOptions *options))onChange onManageDisplays:(void (^)(void))onManageDisplays;
 // What the "Manage displays…" item stands for.
 + (NSString *)manageDisplaysMarker;

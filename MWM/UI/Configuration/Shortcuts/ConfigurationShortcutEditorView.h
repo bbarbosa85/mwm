@@ -51,6 +51,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The draft (also for tests).
 @property (strong, readonly) MWMAction *draftAction;
+@property (copy) NSString *appQuery;   // the Focus app list's filter, kept across rebuilds
 @property (copy, nullable) NSString *draftKeyName;
 @property (copy) NSArray<NSString *> *draftModifierNames;
 @property (copy, nullable) NSString *draftGroupName;
