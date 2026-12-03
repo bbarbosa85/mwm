@@ -69,7 +69,7 @@ Your screens, one row for each connected screen, in the order they sit. Each row
 
 - **Snapshots** saves where every window is and restores it. See [Configuration](configuration-yaml.md#snapshots).
 - **Backup** syncs profiles and snapshots with a private GitHub gist (needs a token).
-- **Profiles** lists them as cards. **Add profile** asks where it comes from (the running one, a copy of any profile, or a file), then its name with a short summary of what it holds. A card can rename, duplicate, delete, or **Use** a profile (edit it now; it runs after Apply and Restart).
+- **Profiles** lists them as cards. **Add profile** asks where it comes from (the running one, a copy of any profile, or a file), then its name with a short summary of what it holds. Once it is made, MWM asks **Use “name” now?**: **Use and Restart** makes it the running profile, restarts MWM and opens Settings again on the Profiles page, where it shows as active; **Not now** keeps what is running. A card can rename, duplicate, delete, or **Use** a profile (edit it now; it runs after Apply and Restart).
 
 ## The design system
 

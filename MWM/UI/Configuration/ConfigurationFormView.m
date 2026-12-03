@@ -834,6 +834,10 @@ static NSString *DisplayValue(id value) {
   if ([self.delegate respondsToSelector:@selector(formView:useProfileNamed:)]) [self.delegate formView:self useProfileNamed:name];
 }
 
+- (void)profilesView:(ConfigurationProfilesView *)view didCreateProfileNamed:(NSString *)name {
+  if ([self.delegate respondsToSelector:@selector(formView:didCreateProfileNamed:)]) [self.delegate formView:self didCreateProfileNamed:name];
+}
+
 - (void)profilesView:(ConfigurationProfilesView *)view didRenameProfileNamed:(NSString *)name to:(NSString *)newName {
   if ([self.delegate respondsToSelector:@selector(formView:didRenameProfileNamed:to:)]) [self.delegate formView:self didRenameProfileNamed:name to:newName];
 }

@@ -423,6 +423,7 @@
   self.draftText = nil;
   self.mode = ConfigurationProfilesModeList;
   [self reload];
+  if ([self.delegate respondsToSelector:@selector(profilesView:didCreateProfileNamed:)]) [self.delegate profilesView:self didCreateProfileNamed:trimmed];
 }
 
 - (void)duplicateNamed:(NSString *)name as:(NSString *)copyName {

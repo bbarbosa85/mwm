@@ -63,6 +63,8 @@ typedef NS_ENUM(NSInteger, ConfigurationFormSection) {
 - (void)formView:(ConfigurationFormView *)formView setLaunchesAtLogin:(BOOL)launches;
 // The Profiles page chose another profile to edit (MWM switches to it when Apply and Restart is pressed).
 - (void)formView:(ConfigurationFormView *)formView useProfileNamed:(NSString *)name;
+// A profile was just made on the Profiles page.
+- (void)formView:(ConfigurationFormView *)formView didCreateProfileNamed:(NSString *)name;
 // A profile was renamed.
 - (void)formView:(ConfigurationFormView *)formView didRenameProfileNamed:(NSString *)name to:(NSString *)newName;
 // A sync received files or changed the configurations: the open one may have changed on disk.

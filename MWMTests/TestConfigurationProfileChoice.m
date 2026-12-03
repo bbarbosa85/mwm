@@ -20,6 +20,7 @@
 #import <XCTest/XCTest.h>
 #import "ConfigurationFormView.h"
 #import "ConfigurationProfileBar.h"
+#import "ConfigurationProfilesView.h"
 #import "ConfigurationWindowController.h"
 #import "MWMConfigDocument.h"
 #import "MWMProfiles.h"
@@ -160,6 +161,78 @@ static NSString *const kDesk = @"version: 2\nbindings:\n  - key: r\n    action: 
   [self.controller.window endSheet:self.controller.window.attachedSheet returnCode:NSAlertFirstButtonReturn];
   XCTAssertEqualObjects([MWMProfiles activeName], @"desk");
   XCTAssertEqual(self.relaunches, 1u);
+}
+
+#pragma mark - A new profile
+
+static NSString *const kReopenKey = @"MWMReopenSettingsSection";
+
+- (NSArray<NSString *> *)textsIn:(NSView *)root {
+  NSMutableArray *texts = [NSMutableArray array];
+  NSMutableArray *queue = [NSMutableArray arrayWithObject:root];
+  while ([queue count] > 0) {
+    NSView *view = [queue lastObject];
+    [queue removeLastObject];
+    if ([view isKindOfClass:[NSTextField class]]) [texts addObject:[(NSTextField *)view stringValue]];
+    [queue addObjectsFromArray:[view subviews]];
+  }
+  return texts;
+}
+
+- (NSButton *)buttonTitled:(NSString *)title in:(NSView *)root {
+  if ([root isKindOfClass:[NSButton class]] && [[(NSButton *)root title] isEqualToString:title]) return (NSButton *)root;
+  for (NSView *view in root.subviews) { NSButton *found = [self buttonTitled:title in:view]; if (found != nil) return found; }
+  return nil;
+}
+
+// Makes a profile on the Profiles page, the way a person does: from what is running, then a name.
+- (void)makeProfileNamed:(NSString *)name {
+  [[self form] setSelectedSection:ConfigurationFormSectionProfiles];
+  ConfigurationProfilesView *page = [[self form] valueForKey:@"profilesView"];
+  [page beginDraftFromRunning];
+  [page createDraftNamed:name];
+}
+
+- (void)testAfterMakingAProfileItOffersToUseItAndRestarts {
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:kReopenKey];
+  [self addTeardownBlock:^{ [[NSUserDefaults standardUserDefaults] removeObjectForKey:kReopenKey]; }];
+  [self makeProfileNamed:@"laptop"];
+  NSWindow *sheet = self.controller.window.attachedSheet;
+  XCTAssertNotNil(sheet, @"it asks");
+  XCTAssertTrue([[self textsIn:sheet.contentView] containsObject:@"Use “laptop” now?"], @"%@", [self textsIn:sheet.contentView]);
+  NSButton *use = [self buttonTitled:@"Use and Restart" in:sheet.contentView];
+  XCTAssertNotNil(use);
+  [use performClick:nil];
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:3];
+  while (self.controller.window.attachedSheet != nil && [deadline timeIntervalSinceNow] > 0) [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+  XCTAssertEqualObjects([MWMProfiles activeName], @"laptop", @"the new profile is running");
+  XCTAssertEqual(self.relaunches, 1u);
+  XCTAssertEqual([[NSUserDefaults standardUserDefaults] integerForKey:kReopenKey], (NSInteger)ConfigurationFormSectionProfiles, @"Settings reopens on the Profiles page");
+}
+
+- (void)testNotNowLeavesTheRunningProfileAndAsksNothingElse {
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:kReopenKey];
+  [self makeProfileNamed:@"laptop"];
+  NSWindow *sheet = self.controller.window.attachedSheet;
+  XCTAssertNotNil(sheet);
+  [[self buttonTitled:@"Not now" in:sheet.contentView] performClick:nil];
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:3];
+  while (self.controller.window.attachedSheet != nil && [deadline timeIntervalSinceNow] > 0) [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+  XCTAssertEqualObjects([MWMProfiles activeName], @"default");
+  XCTAssertEqual(self.relaunches, 0u);
+  XCTAssertNil([[NSUserDefaults standardUserDefaults] objectForKey:kReopenKey]);
+  XCTAssertTrue([MWMProfiles existsNamed:@"laptop"], @"the profile is still made");
+}
+
+- (void)testSettingsOpensAgainOnThePageItWasOnAfterTheRestart {
+  [self addTeardownBlock:^{ [[NSUserDefaults standardUserDefaults] removeObjectForKey:kReopenKey]; [[ConfigurationWindowController sharedController].window orderOut:nil]; }];
+  [ConfigurationWindowController reopenAfterRestartOnSection:ConfigurationFormSectionProfiles];
+  [ConfigurationWindowController reopenIfAsked];
+  XCTAssertEqual([ConfigurationWindowController sharedController].formView.selectedSection, ConfigurationFormSectionProfiles);
+  XCTAssertNil([[NSUserDefaults standardUserDefaults] objectForKey:kReopenKey], @"asked once, then forgotten");
+  [[ConfigurationWindowController sharedController].window orderOut:nil];
+  [ConfigurationWindowController reopenIfAsked];
+  XCTAssertFalse([ConfigurationWindowController sharedController].window.isVisible, @"and not opened a second time");
 }
 
 #pragma mark - Managing

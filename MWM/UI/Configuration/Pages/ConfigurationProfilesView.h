@@ -27,6 +27,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)profilesView:(ConfigurationProfilesView *)view useProfileNamed:(NSString *)name;
 // A profile was renamed (the window follows it if it is the one open).
 - (void)profilesView:(ConfigurationProfilesView *)view didRenameProfileNamed:(NSString *)name to:(NSString *)newName;
+@optional
+// A profile was just made (from the running one, a copy or a file): the window can offer to use it now.
+- (void)profilesView:(ConfigurationProfilesView *)view didCreateProfileNamed:(NSString *)name;
 @end
 
 typedef NS_ENUM(NSInteger, ConfigurationProfilesMode) {

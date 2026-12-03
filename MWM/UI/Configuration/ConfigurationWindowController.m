@@ -381,6 +381,45 @@ static const CGFloat kWindowWidth = 1080;
   }
 }
 
+static NSString *const kReopenSectionKey = @"MWMReopenSettingsSection";
+
++ (void)reopenAfterRestartOnSection:(ConfigurationFormSection)section {
+  [[NSUserDefaults standardUserDefaults] setInteger:(NSInteger)section forKey:kReopenSectionKey];
+  [[NSUserDefaults standardUserDefaults] synchronize];   // MWM quits right after
+}
+
++ (void)reopenIfAsked {
+  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+  if ([defaults objectForKey:kReopenSectionKey] == nil) return;
+  ConfigurationFormSection section = (ConfigurationFormSection)[defaults integerForKey:kReopenSectionKey];
+  [defaults removeObjectForKey:kReopenSectionKey];
+  [[self sharedController] showConfigurationSection:section];
+}
+
+// A profile was just made: offer to use it now. Yes makes it the running profile and restarts MWM, and Settings
+// opens again on the same page, where the new profile shows as active.
+- (void)formView:(ConfigurationFormView *)formView didCreateProfileNamed:(NSString *)name {
+  MWMAlert *alert = [MWMAlert alert];
+  [alert setKind:MWMAlertKindConfirm];
+  [alert setMessageText:[NSString stringWithFormat:@"Use “%@” now?", name]];
+  [alert setInformativeText:[NSString stringWithFormat:@"MWM restarts with it, and Settings opens here again. “%@” stays as it is.", [MWMProfiles activeName]]];
+  [alert addButtonWithTitle:@"Use and Restart"];
+  [alert addButtonWithTitle:@"Not now"];
+  [alert beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse response) {
+    if (response != NSAlertFirstButtonReturn || ![MWMProfiles existsNamed:name]) return;
+    [self useProfileNamedAndRestart:name];
+  }];
+}
+
+- (void)useProfileNamedAndRestart:(NSString *)name {
+  if (![MWMProfiles setActiveName:name]) return;
+  [ConfigurationWindowController reopenAfterRestartOnSection:self.formView.selectedSection];
+  self.editingProfile = nil;
+  [self refreshProfileBar];
+  [[self window] close];
+  if (self.relaunchHandler != nil) self.relaunchHandler(); else [(MWMAppDelegate *)[NSApp delegate] relaunch];
+}
+
 // A profile was renamed: follow it if it's the one open.
 - (void)formView:(ConfigurationFormView *)formView didRenameProfileNamed:(NSString *)name to:(NSString *)newName {
   if (self.editingProfile != nil && [self.editingProfile caseInsensitiveCompare:name] == NSOrderedSame) self.editingProfile = newName;
