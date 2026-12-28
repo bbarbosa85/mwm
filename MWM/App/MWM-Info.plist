@@ -17,11 +17,11 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.4</string>
+	<string>1.5</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string>1.0.28</string>
+	<string>1.0.29</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSBackgroundOnly</key>
@@ -30,12 +30,12 @@
 	<string>${MACOSX_DEPLOYMENT_TARGET}</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>MWM needs access to Apple Events to control application windows.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MWM, based on Slate. GPLv3. Copyright © Jigish Patel 2011 and contributors.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
-	<key>NSAppleEventsUsageDescription</key>
-	<string>MWM needs access to Apple Events to control application windows.</string>
 	<key>NSSystemAdministrationUsageDescription</key>
 	<string>MWM requires accessibility permissions to manage window sizes and positions.</string>
 </dict>
