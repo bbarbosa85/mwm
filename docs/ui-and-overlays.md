@@ -80,4 +80,4 @@ Slate includes a full replacement for macOS's built-in `Cmd+Tab` switcher.
 
 ## 4. Configuration Window
 
-**Settings…** (⌘,) in the menu bar opens the window that edits the profiles in `~/.mwm`. It has its own guide: [The Settings window](settings-window.md). The file format and syncing are in [Profiles](configuration-yaml.md).
+**Settings…** in the menu bar panel or menu (⌘,) opens the window that edits the profiles in `~/.mwm`. It has its own guide: [The Settings window](settings-window.md). The file format and syncing are in [Profiles](configuration-yaml.md).
