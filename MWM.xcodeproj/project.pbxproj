@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		65BF12E243534ED195F4B24E /* MWMStatusPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E860CCBA81034FE39640EB8C /* MWMStatusPopoverView.swift */; };
+		570694C124314BF19CCF0327 /* MWMStatusPopoverController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F851B4A4A8BE4ECDB225F650 /* MWMStatusPopoverController.swift */; };
 		5E1A0C0B2D00000000000941 /* TestMWMFormula.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000940 /* TestMWMFormula.m */; };
 		5E1A0C0B2D00000000000944 /* TestMWMSlotShape.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000943 /* TestMWMSlotShape.m */; };
 		5E1A0C0B2D00000000000932 /* MWMFormula.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0C0B2D00000000000931 /* MWMFormula.m */; };
@@ -216,6 +218,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E860CCBA81034FE39640EB8C /* MWMStatusPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MWMStatusPopoverView.swift; path = MWM/UI/Popover/MWMStatusPopoverView.swift; sourceTree = "<group>"; };
+		F851B4A4A8BE4ECDB225F650 /* MWMStatusPopoverController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MWMStatusPopoverController.swift; path = MWM/UI/Popover/MWMStatusPopoverController.swift; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000940 /* TestMWMFormula.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TestMWMFormula.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000943 /* TestMWMSlotShape.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TestMWMSlotShape.m; sourceTree = "<group>"; };
 		5E1A0C0B2D00000000000930 /* MWMFormula.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMFormula.h; sourceTree = "<group>"; };
@@ -1220,6 +1224,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				65BF12E243534ED195F4B24E /* MWMStatusPopoverView.swift in Sources */,
+				570694C124314BF19CCF0327 /* MWMStatusPopoverController.swift in Sources */,
 				47C4A2A11384E8890066B6DE /* main.m in Sources */,
 				47C4A2A71384E8890066B6DE /* MWMAppDelegate.m in Sources */,
 				5E1A0C0B2D00000000000903 /* MWMUpdateChecker.m in Sources */,
@@ -1446,6 +1452,8 @@
 					"\"$(SRCROOT)/MWM/**\"",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				SWIFT_OBJC_BRIDGING_HEADER = "MWM/App/MWM-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
 			};
@@ -1465,6 +1473,8 @@
 					"\"$(SRCROOT)/MWM/**\"",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				SWIFT_OBJC_BRIDGING_HEADER = "MWM/App/MWM-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -1497,6 +1507,8 @@
 					Security,
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				SWIFT_OBJC_BRIDGING_HEADER = "MWM/App/MWM-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bbarbosa85.mwm;
 				PRODUCT_NAME = MWM;
 				WRAPPER_EXTENSION = app;
@@ -1531,6 +1543,8 @@
 					Security,
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				SWIFT_OBJC_BRIDGING_HEADER = "MWM/App/MWM-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bbarbosa85.mwm;
 				PRODUCT_NAME = MWM;
 				WRAPPER_EXTENSION = app;

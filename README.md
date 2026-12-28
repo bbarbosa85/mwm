@@ -18,11 +18,11 @@
 
 ## Install ##
 
-Download the `.dmg` from the [website](https://bbarbosa85.github.io/mwm/#download), drag **MWM** to **Applications**, and turn MWM on under **System Settings > Privacy & Security > Accessibility** so it can move other apps' windows. The app is signed but not notarized, so macOS asks you to confirm the first launch ([quick start](https://bbarbosa85.github.io/mwm/docs.html#quick-start)). After that, **Check for Updates…** in the menu bar installs new versions.
+Download the `.dmg` from the [website](https://bbarbosa85.github.io/mwm/#download), drag **MWM** to **Applications**, and turn MWM on under **System Settings > Privacy & Security > Accessibility** so it can move other apps' windows. The app is signed but not notarized, so macOS asks you to confirm the first launch ([quick start](https://bbarbosa85.github.io/mwm/docs.html#quick-start)). After that, **Check for Updates…** in the menu (right-click the menu bar icon) installs new versions.
 
 ## Settings and profiles ##
 
-Open **Settings…** from the menu bar. Settings are plain files in `~/.mwm` (for example `~/.mwm/default.mwm.yaml`): one per profile, never code, edited with the window or by hand. An existing `~/.mwm.yml` moves in the first time, and a Slate `.slate` is imported without being changed. See [docs/configuration-yaml.md](docs/configuration-yaml.md) for the format.
+Click the menu bar icon to see your shortcuts, and open **Settings…** from that panel. Settings are plain files in `~/.mwm` (for example `~/.mwm/default.mwm.yaml`): one per profile, never code, edited with the window or by hand. An existing `~/.mwm.yml` moves in the first time, and a Slate `.slate` is imported without being changed. See [docs/configuration-yaml.md](docs/configuration-yaml.md) for the format.
 
 ## Documentation ##
 

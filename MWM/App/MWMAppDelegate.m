@@ -40,6 +40,16 @@
 #import "RunningApplications.h"
 #import "GridOperation.h"
 #import "ConfigurationWindowController.h"
+#import "MWMProfiles.h"
+#import "MWMShortcutIndex.h"
+#import "MWMConfigDocument.h"
+#import "MWMLegacyMigration.h"
+#import "MWM-Swift.h"
+
+@interface MWMAppDelegate ()
+@property (strong, nonatomic) MWMStatusPopoverController *statusPopoverController;
+@property (strong, nonatomic) NSMenu *statusMenu;
+@end
 
 @implementation MWMAppDelegate
 
@@ -494,6 +504,46 @@ OSStatus OnModifiersChangedEvent(EventHandlerCallRef nextHandler, EventRef theEv
   return item;
 }
 
+- (NSArray<MWMShortcutInfo *> *)currentShortcutInfos {
+  // The active profile's file, the same one the Settings window edits.
+  NSString *path = [MWMProfiles pathForName:[MWMProfiles activeName]];
+  NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+  MWMConfigDocument *doc = text == nil ? nil : [MWMConfigDocument documentFromString:text lenient:YES error:nil];
+  // A file that can't be read shows nothing rather than the defaults.
+  if (text != nil && doc == nil) return @[];
+  if (doc == nil) {
+    NSString *defaultPath = [[NSBundle mainBundle] pathForResource:@"default" ofType:@"slate"];
+    NSString *legacy = defaultPath ? [NSString stringWithContentsOfFile:defaultPath encoding:NSUTF8StringEncoding error:nil] : nil;
+    if (legacy != nil) {
+      doc = [MWMLegacyMigration documentFromLegacySource:legacy warnings:[NSMutableArray array]];
+    }
+  }
+  if (doc == nil) return @[];
+  NSArray<MWMShortcutInfo *> *infos = [[MWMShortcutIndex indexForDocument:doc] shortcuts];
+  // The panel draws where each window lands, which needs ${slot} and ${screen} spelled out.
+  // The document is a throwaway copy, so changing its actions here touches nothing.
+  for (MWMShortcutInfo *info in infos) info.binding.action = [doc expandAliases:info.binding.action];
+  return infos;
+}
+
+- (void)statusItemClicked:(id)sender {
+  NSEvent *event = [NSApp currentEvent];
+  BOOL isRightClick = (event.type == NSEventTypeRightMouseUp) ||
+                      ((event.modifierFlags & NSEventModifierFlagControl) != 0);
+  if (isRightClick) {
+    [self.statusPopoverController close];
+    [self showClassicStatusMenu];
+  } else {
+    [self.statusPopoverController toggleRelativeTo:[statusItem button]];
+  }
+}
+
+- (void)showClassicStatusMenu {
+  [statusItem setMenu:self.statusMenu];
+  [[statusItem button] performClick:nil];
+  [statusItem setMenu:nil];
+}
+
 // The status bar menu, in the order of the Settings sidebar: Keyboard, then what is shared by every profile (Snapshots,
 // Profiles, Backup), housekeeping, Settings, then About and Quit.
 - (NSMenu *)buildStatusMenu {
@@ -593,8 +643,39 @@ OSStatus OnModifiersChangedEvent(EventHandlerCallRef nextHandler, EventRef theEv
   [self setCurrentModalHotKeyRefs:[NSMutableArray array]];
 
   statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength: NSVariableStatusItemLength];
-  [statusItem setMenu:[self buildStatusMenu]];
+  self.statusMenu = [self buildStatusMenu];
   [[statusItem button] setImage:[self statusImageNamed:@"status"]];
+  [[statusItem button] setTarget:self];
+  [[statusItem button] setAction:@selector(statusItemClicked:)];
+  [[statusItem button] sendActionOn:NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp];
+
+  __weak typeof(self) weakSelf = self;
+  self.statusPopoverController = [[MWMStatusPopoverController alloc]
+      initWithShortcutsProvider:^NSArray<MWMShortcutInfo *> * {
+        return [weakSelf currentShortcutInfos];
+      }
+      onOpenSettings:^{
+        [weakSelf showGeneralSettings];
+      }
+      onOpenMenu:^{
+        // Opens at the pointer, over the panel, which stays where it is.
+        [weakSelf.statusMenu popUpMenuPositioningItem:nil atLocation:[NSEvent mouseLocation] inView:nil];
+      }
+      onManageScreens:^{
+        [[ConfigurationWindowController sharedController] showConfigurationSection:ConfigurationFormSectionMonitors];
+      }
+      onReload:^{
+        [weakSelf relaunch];
+      }
+      onNewShortcut:^{
+        [[ConfigurationWindowController sharedController] showNewShortcut];
+      }
+      onEdit:^(MWMShortcutInfo *shortcut, BOOL pickingKeys) {
+        [[ConfigurationWindowController sharedController] showShortcut:shortcut pickingKeys:pickingKeys];
+      }
+      onDelete:^(NSArray<MWMShortcutInfo *> *shortcuts) {
+        [[ConfigurationWindowController sharedController] removeShortcuts:shortcuts];
+      }];
 
   // Ensure no timer exists
   @synchronized(timerLock) {

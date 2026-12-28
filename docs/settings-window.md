@@ -1,6 +1,6 @@
 # The Settings window
 
-Open it with **Settings…** (⌘,) in the menu bar. It edits the profile you pick, saves as you go, and restarts MWM when you press **Apply and Restart**. The window is always 1080 pt wide and only changes in height (at least 520 pt); every page is laid out for that width, so a page never changes it. The profile files it writes are described in [Profiles](configuration-yaml.md).
+Open it with **Settings…** in the menu bar panel, or in the menu (right-click the icon; ⌘,). It edits the profile you pick, saves as you go, and restarts MWM when you press **Apply and Restart**. The window is always 1080 pt wide and only changes in height (at least 520 pt); every page is laid out for that width, so a page never changes it. The profile files it writes are described in [Profiles](configuration-yaml.md).
 
 ## The welcome tour
 
@@ -77,4 +77,4 @@ Your screens, one row for each connected screen, in the order they sit. Each row
 
 ## The design system
 
-The window is built from shared parts in `MWMTheme` (colors, spacing, type, radii) and `MWMComponents` (cards, list cards, name fields, option cards, save bar, chips). Hold **⌥** on **Settings…** in the menu bar to open **Design System…**, which shows them all.
+The window is built from shared parts in `MWMTheme` (colors, spacing, type, radii) and `MWMComponents` (cards, list cards, name fields, option cards, save bar, chips). Hold **⌥** on **Settings…** in the menu (right-click the icon) to open **Design System…**, which shows them all.

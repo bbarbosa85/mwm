@@ -47,6 +47,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Opens a shortcut of the document (by binding index), or a new one, which can start with keys.
 - (void)editBindingAtIndex:(NSUInteger)index;
+// Opens the keyboard to choose the keys of the shortcut being edited.
+- (void)pickKeys;
 - (void)startNewWithGroup:(nullable NSString *)groupName keyName:(nullable NSString *)keyName;
 
 // The draft (also for tests).
