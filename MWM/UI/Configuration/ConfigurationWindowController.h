@@ -23,7 +23,7 @@
 
 #import "ConfigurationFormView.h"
 
-@class ConfigurationFormView;
+@class ConfigurationFormView, MWMShortcutInfo;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -49,6 +49,10 @@ NS_ASSUME_NONNULL_BEGIN
 // The Keyboard page as a list, or with the editor open for a new shortcut.
 - (void)showKeyboardList;
 - (void)showNewShortcut;
+// The menu bar panel's Edit, Change keys and Delete. Each shortcut is given as the panel read it, so a file
+// that changed since then isn't edited by position.
+- (void)showShortcut:(MWMShortcutInfo *)shortcut pickingKeys:(BOOL)pickingKeys;
+- (void)removeShortcuts:(NSArray<MWMShortcutInfo *> *)shortcuts;
 
 // The form, for tests.
 @property (readonly) ConfigurationFormView *formView;

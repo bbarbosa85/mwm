@@ -30,6 +30,7 @@
 #import "ConfigurationModifiersView.h"
 #import "ConfigurationPresetsView.h"
 #import "ConfigurationKeyboardView.h"
+#import "ConfigurationShortcutEditorView.h"
 #import "ConfigurationSnapshotsView.h"
 #import "ConfigurationBackupView.h"
 #import "ConfigurationProfilesView.h"
@@ -881,6 +882,23 @@ static NSString *DisplayValue(id value) {
 - (void)beginNewShortcut {
   self.selectedSection = ConfigurationFormSectionKeyboard;
   [self.keyboardView startNewShortcut];
+}
+
+- (BOOL)editShortcutAtIndex:(NSUInteger)index pickingKeys:(BOOL)pickingKeys {
+  if (self.keyboardView.isEditing && self.keyboardView.editor.hasUnsavedChanges) return NO;
+  self.selectedSection = ConfigurationFormSectionKeyboard;
+  [self.keyboardView openBindingAtIndex:index];
+  if (pickingKeys) [self.keyboardView.editor pickKeys];
+  return YES;
+}
+
+- (BOOL)removeShortcutsAtIndexes:(NSIndexSet *)indexes {
+  if (self.keyboardView.isEditing) return NO;
+  [self showKeyboardList:YES];
+  [self.document.bindings removeObjectsAtIndexes:indexes];
+  [self.keyboardView reload];
+  [self keyboardViewDidChangeDocument:self.keyboardView];
+  return YES;
 }
 
 - (void)conflictsPressed:(id)sender {

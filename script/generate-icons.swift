@@ -46,36 +46,23 @@ func writePNG(_ rep: NSBitmapImageRep, to url: URL) {
 
 // MARK: - App icon
 
-// Flat and strong: a solid body and three solid tiles, no gradients or shadows.
-struct IconPalette { let body: UInt32; let big: UInt32; let top: UInt32; let bottom: UInt32 }
-let palettes: [String: IconPalette] = [
-  "blue": IconPalette(body: 0x1F5BFF, big: 0xFFFFFF, top: 0xFFD21F, bottom: 0xFF5A5F),
-  "violet": IconPalette(body: 0x6B2BFF, big: 0xFFFFFF, top: 0x2CE5A7, bottom: 0xFF4FA3),
-  "orange": IconPalette(body: 0xFF4B1F, big: 0xFFFFFF, top: 0xFFD21F, bottom: 0x14163A),
-  "black": IconPalette(body: 0x111114, big: 0xFFFFFF, top: 0x3DFF9A, bottom: 0xFF3D81),
-  "green": IconPalette(body: 0x00B86B, big: 0xFFFFFF, top: 0xFFE14D, bottom: 0x0B2A4A),
-  "green-lime": IconPalette(body: 0x00B86B, big: 0xFFFFFF, top: 0xC6FF00, bottom: 0x06281B),
-  "green-coral": IconPalette(body: 0x00B86B, big: 0xFFFFFF, top: 0xFF6B4A, bottom: 0x0B2A4A),
-  "green-pure": IconPalette(body: 0x12C93C, big: 0xFFFFFF, top: 0xFFE14D, bottom: 0x0A1F44),
-  "green-forest": IconPalette(body: 0x06402B, big: 0x3DFFA8, top: 0xFFFFFF, bottom: 0xC6FF00),
-  "green-navy": IconPalette(body: 0x00B86B, big: 0x0B2A4A, top: 0xFFFFFF, bottom: 0xFFE14D),
-  "green-sky": IconPalette(body: 0x00B86B, big: 0xFFFFFF, top: 0x3DB8FF, bottom: 0xFFE14D),
-  "red": IconPalette(body: 0xE5192D, big: 0xFFFFFF, top: 0xFFC400, bottom: 0x16181F),
-  "teal": IconPalette(body: 0x00A3B4, big: 0xFFFFFF, top: 0xFF9F1C, bottom: 0x1B1F5E),
-  "yellow": IconPalette(body: 0xFFC800, big: 0x15161A, top: 0xFFFFFF, bottom: 0xFF4B3E),
-]
-let layout = ProcessInfo.processInfo.environment["MWM_LAYOUT"] ?? "split"
-var palette = palettes[ProcessInfo.processInfo.environment["MWM_ICON"] ?? "blue"]!
-// MWM_BODY=RRGGBB changes only the background color.
-if let hex = ProcessInfo.processInfo.environment["MWM_BODY"], let value = UInt32(hex, radix: 16) {
-  palette = IconPalette(body: value, big: palette.big, top: palette.top, bottom: palette.bottom)
+// Four glass windows tiled in a zigzag on indigo; the top right one is solid white.
+
+private let indigo: UInt32 = 0x5548E8
+private let indigoDeep: UInt32 = 0x170F4A
+private let glow: UInt32 = 0x9B7BFF
+
+private func gradient(_ stops: [(CGColor, CGFloat)]) -> CGGradient {
+  CGGradient(colorsSpace: sRGB, colors: stops.map { $0.0 } as CFArray, locations: stops.map { $0.1 })!
 }
-// MWM_TOP=RRGGBB and MWM_BOTTOM=RRGGBB change the two colored blocks.
-if let hex = ProcessInfo.processInfo.environment["MWM_TOP"], let value = UInt32(hex, radix: 16) {
-  palette = IconPalette(body: palette.body, big: palette.big, top: value, bottom: palette.bottom)
-}
-if let hex = ProcessInfo.processInfo.environment["MWM_BOTTOM"], let value = UInt32(hex, radix: 16) {
-  palette = IconPalette(body: palette.body, big: palette.big, top: palette.top, bottom: value)
+
+private func fill(_ ctx: CGContext, _ path: CGPath, with stops: [(CGColor, CGFloat)], from: CGPoint, to: CGPoint) {
+  ctx.saveGState()
+  ctx.addPath(path)
+  ctx.clip()
+  ctx.drawLinearGradient(gradient(stops), start: from, end: to,
+                         options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+  ctx.restoreGState()
 }
 
 // Drawn on a 1024 x 1024 canvas, on Apple's icon grid: an 824-point body with a 100-point margin.
@@ -83,57 +70,79 @@ func drawAppIcon(_ ctx: CGContext, scale s: CGFloat) {
   ctx.saveGState()
   ctx.scaleBy(x: s, y: s)
 
-  let body = CGRect(x: 100, y: 100, width: 824, height: 824)
-  ctx.addPath(roundedRect(body, 185))
-  ctx.setFillColor(color(palette.body))
-  ctx.fillPath()
+  // The design is laid out on a 100 x 100 square with the origin at the top left.
+  let unit: CGFloat = 8.24
+  func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+    CGRect(x: 100 + x * unit, y: 100 + (100 - y - h) * unit, width: w * unit, height: h * unit)
+  }
 
-  // Three tiled windows: a tall one on the left, two stacked on the right.
-  let area = CGRect(x: 232, y: 232, width: 560, height: 560)
-  let gap: CGFloat = 36
-  let leftWidth: CGFloat = 300
-  let rightWidth = area.width - leftWidth - gap
-  let rightHeight = (area.height - gap) / 2
-  let left = CGRect(x: area.minX, y: area.minY, width: leftWidth, height: area.height)
-  let rightBottom = CGRect(x: left.maxX + gap, y: area.minY, width: rightWidth, height: rightHeight)
-  let rightTop = CGRect(x: left.maxX + gap, y: rightBottom.maxY + gap, width: rightWidth, height: rightHeight)
+  let body = box(0, 0, 100, 100)
+  let shape = roundedRect(body, 185)
+  fill(ctx, shape, with: [(color(indigo), 0), (color(indigoDeep), 1)],
+       from: CGPoint(x: body.minX, y: body.maxY), to: CGPoint(x: body.maxX, y: body.minY))
 
-  var tiles: [(CGRect, CGColor)] = [
-    (left, color(palette.big)),
-    (rightTop, color(palette.top)),
-    (rightBottom, color(palette.bottom)),
+  // A soft light coming from below.
+  ctx.saveGState()
+  ctx.addPath(shape)
+  ctx.clip()
+  ctx.translateBy(x: body.midX, y: body.minY + 22 * unit)
+  ctx.scaleBy(x: 1.35, y: 1)
+  ctx.drawRadialGradient(gradient([(color(glow, 0.55), 0), (color(glow, 0), 1)]), startCenter: .zero, startRadius: 0,
+                         endCenter: .zero, endRadius: 40 * unit, options: [])
+  ctx.restoreGState()
+
+  let panes: [(rect: CGRect, tint: CGFloat, buttons: Bool, solid: Bool)] = [
+    (box(13, 13, 35, 27), 0.14, false, false),
+    (box(13, 44, 35, 43), 0.28, false, false),
+    (box(52, 13, 35, 43), 1, true, true),
+    (box(52, 60, 35, 27), 0.14, false, false),
   ]
-  var dots = true
-  if layout == "quad" {  // a 2 x 2 grid: one big tile and three small
-    let w = (area.width - gap) / 2
-    tiles = [
-      (CGRect(x: area.minX, y: area.minY + w + gap, width: w, height: w), color(palette.big)),
-      (CGRect(x: area.minX + w + gap, y: area.minY + w + gap, width: w, height: w), color(palette.top)),
-      (CGRect(x: area.minX, y: area.minY, width: w, height: w), color(palette.bottom)),
-      (CGRect(x: area.minX + w + gap, y: area.minY, width: w, height: w), color(palette.big, 0.35)),
-    ]
-    dots = false
-  } else if layout == "thirds" {  // three columns, the middle one tallest
-    let w = (area.width - 2 * gap) / 3
-    tiles = [
-      (CGRect(x: area.minX, y: area.minY, width: w, height: area.height), color(palette.top)),
-      (CGRect(x: area.minX + w + gap, y: area.minY, width: w, height: area.height), color(palette.big)),
-      (CGRect(x: area.minX + 2 * (w + gap), y: area.minY, width: w, height: area.height), color(palette.bottom)),
-    ]
-    dots = false
-  }
-  for (rect, fill) in tiles {
-    ctx.addPath(roundedRect(rect, 44))
-    ctx.setFillColor(fill)
+  for pane in panes {
+    let path = roundedRect(pane.rect, 8 * unit)
+    let top = CGPoint(x: pane.rect.minX, y: pane.rect.maxY)
+    let opposite = CGPoint(x: pane.rect.maxX, y: pane.rect.minY)
+
+    // The shadow, drawn outside the pane only so the glass stays clear. Shadows ignore the scale, so it's applied here.
+    ctx.saveGState()
+    ctx.addRect(body.insetBy(dx: -100, dy: -100))
+    ctx.addPath(path)
+    ctx.clip(using: .evenOdd)
+    ctx.setShadow(offset: CGSize(width: 0, height: -3 * unit * s), blur: 6 * unit * s, color: color(0x02030F, 0.4))
+    ctx.addPath(path)
+    ctx.setFillColor(color(0x000000))
     ctx.fillPath()
+    ctx.restoreGState()
+
+    ctx.addPath(path)
+    ctx.setFillColor(color(0xFFFFFF, pane.tint))
+    ctx.fillPath()
+
+    if !pane.solid {
+      fill(ctx, path, with: [(color(0xFFFFFF, 0.25), 0), (color(0xFFFFFF, 0), 0.5), (color(0xFFFFFF, 0.08), 1)],
+           from: top, to: opposite)
+      // A bright rim, strongest along the top edge.
+      let rim = path.copy(strokingWithWidth: 0.9 * unit, lineCap: .butt, lineJoin: .round, miterLimit: 10)
+      ctx.saveGState()
+      ctx.addPath(path)
+      ctx.clip()
+      fill(ctx, rim, with: [(color(0xFFFFFF, 1), 0), (color(0xFFFFFF, 0.22), 0.5), (color(0xFFFFFF, 0.5), 1)],
+           from: CGPoint(x: pane.rect.midX, y: pane.rect.maxY), to: CGPoint(x: pane.rect.midX, y: pane.rect.minY))
+      ctx.restoreGState()
+    }
+
+    // Window buttons, without the macOS colors.
+    for i in 0..<(pane.buttons ? 3 : 0) {
+      let center = CGPoint(x: pane.rect.minX + (6.5 + CGFloat(i) * 5.4) * unit, y: pane.rect.maxY - 6.5 * unit)
+      let radius = 1.9 * unit
+      ctx.setFillColor(color(indigo))
+      ctx.fillEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+    }
   }
 
-  // Window buttons on the big tile.
-  for i in 0..<(dots ? 3 : 0) {
-    let center = CGPoint(x: left.minX + 46 + CGFloat(i) * 34, y: left.maxY - 46)
-    ctx.setFillColor(color(palette.body))
-    ctx.fillEllipse(in: CGRect(x: center.x - 11, y: center.y - 11, width: 22, height: 22))
-  }
+  ctx.addPath(roundedRect(body.insetBy(dx: 4, dy: 4), 181))
+  ctx.setStrokeColor(color(0xFFFFFF, 0.28))
+  ctx.setLineWidth(8)
+  ctx.strokePath()
 
   ctx.restoreGState()
 }
@@ -174,16 +183,19 @@ func drawStatusSymbol(_ ctx: CGContext, active: Bool,
   ctx.setStrokeColor(ink)
   ctx.setLineWidth(1.2)
 
-  let left = CGRect(x: 1, y: 2.5, width: 8.5, height: 13)
-  let rightTop = CGRect(x: 10.5, y: 9.5, width: 6.5, height: 6)
-  let rightBottom = CGRect(x: 10.5, y: 2.5, width: 6.5, height: 6)
-
-  for (rect, filled) in [(left, active), (rightTop, false), (rightBottom, false)] {
+  // The app icon's four windows. Active fills the one that's white in the icon.
+  let windows: [(CGRect, Bool)] = [
+    (CGRect(x: 2, y: 11, width: 6.4, height: 5), false),
+    (CGRect(x: 2, y: 2, width: 6.4, height: 7.8), false),
+    (CGRect(x: 9.6, y: 8.2, width: 6.4, height: 7.8), active),
+    (CGRect(x: 9.6, y: 2, width: 6.4, height: 5), false),
+  ]
+  for (rect, filled) in windows {
     if filled {
-      ctx.addPath(roundedRect(rect, 2.0))
+      ctx.addPath(roundedRect(rect, 1.8))
       ctx.fillPath()
     } else {
-      ctx.addPath(roundedRect(rect.insetBy(dx: 0.6, dy: 0.6), 1.4))
+      ctx.addPath(roundedRect(rect.insetBy(dx: 0.6, dy: 0.6), 1.3))
       ctx.strokePath()
     }
   }

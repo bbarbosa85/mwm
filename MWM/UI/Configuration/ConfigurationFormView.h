@@ -98,6 +98,9 @@ typedef NS_ENUM(NSInteger, ConfigurationFormSection) {
 // Keyboard page: show the map or the list, and open the editor for a new shortcut (as the menu bar asks).
 - (void)showKeyboardList:(BOOL)list;
 - (void)beginNewShortcut;
+// For the menu bar panel. NO if another shortcut is open with changes, which are left alone.
+- (BOOL)editShortcutAtIndex:(NSUInteger)index pickingKeys:(BOOL)pickingKeys;
+- (BOOL)removeShortcutsAtIndexes:(NSIndexSet *)indexes;
 
 // The sidebar, to focus when the form is shown.
 @property (readonly) NSView *initialFirstResponder;

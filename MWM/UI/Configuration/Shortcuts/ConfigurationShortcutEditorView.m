@@ -1154,6 +1154,10 @@ static NSString *SymbolForKind(MWMActionKind kind) {
 
 #pragma mark - Picking on the map
 
+- (void)pickKeys {
+  [self pickPressed:nil];
+}
+
 - (void)pickPressed:(id)sender {
   [self cancelRecording];
   self.picker.document = self.document;

@@ -16,6 +16,8 @@
 //  along with this program.  If not, see http://www.gnu.org/licenses
 
 #import "ConfigurationWindowController.h"
+#import "MWMShortcut.h"
+#import "MWMShortcutIndex.h"
 #import "MWMProfiles.h"
 #import "MWMAlert.h"
 #import "MWMTheme.h"
@@ -175,6 +177,50 @@ static const CGFloat kWindowWidth = 1080;
 - (void)showNewShortcut {
   [self showConfiguration];
   [self.formView beginNewShortcut];
+}
+
+// Whether the open document still has this shortcut where the panel saw it. Says so when it doesn't.
+- (BOOL)stillHas:(MWMShortcutInfo *)shortcut {
+  NSArray<MWMBindingEntry *> *bindings = self.formView.document.bindings;
+  if (![self choiceIsPending] && shortcut.index < [bindings count]) {
+    MWMBindingEntry *binding = bindings[shortcut.index];
+    NSString *modifiers = binding.modifiers ?: @"", *seen = shortcut.binding.modifiers ?: @"";
+    if ([binding.key isEqualToString:shortcut.binding.key] && [modifiers isEqualToString:seen]) return YES;
+  }
+  [self showError:@"That shortcut can't be changed from here"
+           detail:@"Settings is showing something different from what MWM is running. Change it in the list here."];
+  return NO;
+}
+
+- (void)showBusyError {
+  [self showError:@"Another shortcut is open" detail:@"Save or cancel it first."];
+}
+
+- (void)showShortcut:(MWMShortcutInfo *)shortcut pickingKeys:(BOOL)pickingKeys {
+  [self showConfiguration];
+  if (![self stillHas:shortcut]) return;
+  if (![self.formView editShortcutAtIndex:shortcut.index pickingKeys:pickingKeys]) [self showBusyError];
+}
+
+- (void)removeShortcuts:(NSArray<MWMShortcutInfo *> *)shortcuts {
+  [self showConfiguration];
+  NSMutableIndexSet *indexes = [NSMutableIndexSet indexSet];
+  NSMutableArray<NSString *> *names = [NSMutableArray array];
+  for (MWMShortcutInfo *shortcut in shortcuts) {
+    if (![self stillHas:shortcut]) return;
+    [indexes addIndex:shortcut.index];
+    [names addObject:[NSString stringWithFormat:@"%@ (%@)", shortcut.title, [MWMShortcut displayForKeyName:shortcut.keyName]]];
+  }
+  MWMAlert *alert = [MWMAlert alert];
+  [alert setKind:MWMAlertKindConfirm];
+  [alert setMessageText:[indexes count] > 1 ? @"Delete these shortcuts?" : @"Delete this shortcut?"];
+  [alert setInformativeText:[NSString stringWithFormat:@"%@\n\nMWM stops using it after Apply and Restart.", [names componentsJoinedByString:@"\n"]]];
+  [alert addButtonWithTitle:@"Delete"];
+  [alert addButtonWithTitle:@"Cancel"];
+  [alert beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse response) {
+    if (response != NSAlertFirstButtonReturn) return;
+    if (![self.formView removeShortcutsAtIndexes:indexes]) [self showBusyError];
+  }];
 }
 
 // The profile the window shows: the running one unless another was chosen and not applied yet.
