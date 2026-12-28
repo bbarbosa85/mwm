@@ -1,0 +1,78 @@
+/* Home page only: the hero and its effects. The hero is always dark, like the app's panel. */
+body { background-image: radial-gradient(color-mix(in srgb, var(--fg) 6%, transparent) 1px, transparent 1px); background-size: 22px 22px; }
+
+.hero.home { position: relative; z-index: 2; overflow: visible; padding: 76px 0 0; color: #f1f1f8; text-align: center;
+  background: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(180deg, #151a48, #0b0c1e);
+  --mx: 50%; --my: 30%; }
+.home .wrap { position: relative; max-width: 1180px; }
+.fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.blob { position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(90px); opacity: .45; animation: drift 16s ease-in-out infinite alternate; }
+.b1 { background: #4b5bff; left: -120px; top: -160px; }
+.b2 { background: #8a5cff; right: -140px; top: 40px; animation-delay: -5s; }
+.b3 { background: #1fb6c9; left: 35%; bottom: -260px; opacity: .25; animation-delay: -10s; }
+@keyframes drift { to { transform: translate(90px, 60px) scale(1.18); } }
+.spot { position: absolute; inset: 0; background: radial-gradient(420px circle at var(--mx) var(--my), rgba(150,140,255,.2), transparent 70%); }
+
+.home h1 { font-size: clamp(40px, 6.4vw, 76px); letter-spacing: -.035em; max-width: 1000px; }
+.home h1 .swap { display: block; min-height: 1.1em; background: linear-gradient(90deg, #7fa0ff, #b69bff, #6fe0e8, #7fa0ff) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: flow 8s linear infinite; transition: opacity .3s, translate .3s; }
+.home h1 .swap.out { opacity: 0; translate: 0 14px; }
+@keyframes flow { to { background-position: -300% 0; } }
+.home p.lead { color: #b6b8d4; margin-bottom: 40px; }
+.home p.lead b { color: #9fb4ff; font-weight: 600; }
+.home kbd { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); margin-right: 3px; }
+.home a { color: #9fb4ff; }
+
+.hero-grid { display: grid; grid-template-columns: .78fr 1.22fr; gap: 40px; align-items: center; text-align: left; }
+.hero-list { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 14px; font-size: 18px; line-height: 1.4; color: #c7c9e2; }
+.hero-list li { display: flex; gap: 12px; }
+.hero-list span { color: #8f9bff; font-weight: 700; }
+.home .hero-grid .actions { justify-content: flex-start; }
+.home .btn { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; transition: translate .2s; }
+.home .btn:hover { translate: 0 -2px; }
+.home .btn.primary { background: linear-gradient(120deg, #3b63ff, #7a55ff); border-color: transparent; box-shadow: 0 10px 30px rgba(90,90,255,.45); }
+.shine { position: relative; overflow: hidden; }
+.shine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: shine 4s ease-in-out infinite; }
+@keyframes shine { 0%, 60% { left: -60%; } 90%, 100% { left: 130%; } }
+.home .meta { margin-top: 16px; font-size: 14px; color: #8e90ad; }
+
+.stage { position: relative; margin-bottom: -70px; z-index: 5; }
+.snap { transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 50% 50%; }
+.snap[data-pos="left"] { transform: translateX(-20%) scale(.62); }
+.snap[data-pos="right"] { transform: translateX(20%) scale(.62); }
+.snap[data-pos="full"] { transform: scale(1.07); }
+.tilt { display: grid; --rx: 6deg; --ry: -12deg; transform: perspective(1200px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .25s ease-out; filter: drop-shadow(0 30px 45px rgba(0,0,0,.55)) drop-shadow(0 0 30px rgba(120,100,255,.28)); }
+.tilt .shot { grid-area: 1 / 1; width: 100%; height: auto; opacity: 0; transition: opacity .6s; }
+.tilt .shot.on { opacity: 1; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; margin-top: 18px; position: relative; }
+.controls button { font: 600 13px "DM Sans", sans-serif; color: #fff; cursor: pointer; }
+.pills { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: rgba(10,10,30,.85); border: 1px solid rgba(255,255,255,.14); }
+.pills button { background: none; border: 0; border-radius: 99px; padding: 6px 16px; }
+.pills button.on { background: #6a5cf0; }
+.keys { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #c7c9e2; padding: 4px 8px 4px 14px; border-radius: 12px; background: rgba(10,10,30,.85); border: 1px solid rgba(255,255,255,.14); }
+.keys button { width: 34px; height: 32px; border-radius: 8px; background: #2b2e55; border: 1px solid #4a4e86; border-bottom-width: 4px; }
+.keys button.down { translate: 0 3px; border-bottom-width: 1px; background: #4b5bff; }
+.toast { position: absolute; left: 50%; top: 45%; translate: -50% 0; padding: 14px 24px; border-radius: 16px; background: rgba(14,14,30,.92); border: 1px solid rgba(255,255,255,.18); font: 600 20px "Space Grotesk", sans-serif; white-space: nowrap; opacity: 0; scale: .9; transition: opacity .2s, scale .2s; pointer-events: none; }
+.toast.on { opacity: 1; scale: 1; }
+
+.rise { animation: rise .8s cubic-bezier(.2, .8, .2, 1) backwards; }
+.d1 { animation-delay: .12s; } .d2 { animation-delay: .24s; } .d3 { animation-delay: .36s; }
+@keyframes rise { from { opacity: 0; translate: 0 28px; } }
+.see { padding-top: 140px; }
+
+.reveal { opacity: 0; translate: 0 30px; transition: opacity .6s, translate .6s; }
+.reveal.seen { opacity: 1; translate: none; }
+.card { transition: translate .2s, border-color .2s, box-shadow .2s, opacity .6s; }
+.card:hover { translate: 0 -4px; border-color: var(--accent); box-shadow: var(--shadow); }
+
+@media (max-width: 860px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .stage { margin-bottom: -40px; }
+  .tilt { --rx: 0deg; --ry: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blob, .shine::after, .rise, .home h1 .swap { animation: none; }
+  .tilt { --rx: 0deg; --ry: 0deg; }
+  .snap, .tilt, .reveal, .card { transition: none; }
+}

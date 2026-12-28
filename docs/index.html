@@ -22,6 +22,7 @@
 <meta name="twitter:image" content="https://mwm.batora.net/assets/icon.png">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/demo.css">
+<link rel="stylesheet" href="assets/home.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -50,18 +51,58 @@
   </div>
 </nav>
 
-<header class="hero" id="top">
+<header class="hero home" id="top">
+  <div class="fx" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="spot"></i></div>
   <div class="wrap">
-    <h1>Every window, <span>exactly where you want it.</span></h1>
-    <p class="lead">MWM is a free window manager for macOS. Snap windows to slots, send them across displays and save whole desktops as snapshots, all from the keyboard.</p>
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/bbarbosa85/mwm/raw/master/docs/downloads/MWM-1.4.dmg">Download for macOS</a>
-      <a class="btn" href="#how">How it works</a>
+    <h1 class="rise">Every window, <span class="swap" id="swap">exactly where you want it.</span></h1>
+    <p class="lead rise d1">Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd> and a key. MWM snaps the window there. <b>Free, open source and local</b> on your Mac.</p>
+
+    <div class="hero-grid">
+      <div class="rise d2">
+        <ul class="hero-list">
+          <li><span>✓</span>Slots, displays and snapshots from the keyboard</li>
+          <li><span>✓</span>All your shortcuts one click away in the menu bar</li>
+          <li><span>✓</span>Plain-text settings, no account</li>
+        </ul>
+        <div class="actions">
+          <a class="btn primary shine" href="https://github.com/bbarbosa85/mwm/raw/master/docs/downloads/MWM-1.4.dmg">Download for macOS</a>
+          <a class="btn" href="#how">How it works</a>
+        </div>
+        <div class="meta">Version 1.4 · macOS 12+ · Apple silicon and Intel · <a href="changelog.html">What's new</a></div>
+      </div>
+
+      <div class="stage rise d3">
+        <div class="snap" id="snap" data-pos="rest">
+          <div class="tilt" id="tilt">
+            <img class="shot on" src="assets/panel-list.webp" width="2240" height="1320" alt="The MWM menu bar panel listing shortcuts with a picture of where each one puts the window">
+            <img class="shot" src="assets/panel-keyboard.webp" width="2240" height="1320" alt="The MWM menu bar panel showing shortcuts on a keyboard map">
+          </div>
+        </div>
+        <div class="controls">
+          <div class="pills" role="group" aria-label="Panel view">
+            <button type="button" class="on" data-shot="0">List</button>
+            <button type="button" data-shot="1">Keyboard</button>
+          </div>
+          <div class="keys" role="group" aria-label="Try snapping the panel">
+            <span>Try it:</span>
+            <button type="button" data-snap="left" data-key="1">1</button>
+            <button type="button" data-snap="right" data-key="3">3</button>
+            <button type="button" data-snap="full" data-key="5">5</button>
+          </div>
+        </div>
+        <div class="toast" id="toast" aria-live="polite"></div>
+      </div>
     </div>
-    <div class="meta">Version 1.4 · macOS 12 or later · Apple silicon and Intel · free and open source · <a href="changelog.html">What's new</a></div>
-    <div class="demo" id="demo"></div>
   </div>
 </header>
+
+<section class="see">
+  <div class="wrap center">
+    <h2>Watch a desk get tidy</h2>
+    <p class="sub">One shortcut per window, and everything is where it belongs.</p>
+    <div class="demo" id="demo"></div>
+  </div>
+</section>
 
 <section id="features">
   <div class="wrap">
@@ -248,5 +289,6 @@
 </footer>
 
 <script src="assets/demo.js"></script>
+<script src="assets/hero.js"></script>
 </body>
 </html>
